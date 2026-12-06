@@ -18,7 +18,7 @@ try {
   playwright = createRequire('/opt/node-tools/')('playwright')
 }
 
-const NAVY = '#0A0E1F'
+const NOIR = '#000000'
 const fontPath = require.resolve('@fontsource/bowlby-one/files/bowlby-one-latin-400-normal.woff2', { paths: [appDir] })
 const fontB64 = readFileSync(fontPath).toString('base64')
 
@@ -37,13 +37,13 @@ writeFileSync(join(pub, 'favicon.svg'), faviconSvg)
 
 const browser = await playwright.chromium.launch()
 const page = await browser.newPage({ deviceScaleFactor: 1 })
-/** PNG carré : logo de diamètre `ratio`×taille, centré sur fond bleu nuit. */
+/** PNG carré : logo de diamètre `ratio`×taille, centré sur fond noir. */
 async function png(file, size, ratio) {
   const d = Math.round(size * ratio)
   await page.setViewportSize({ width: size, height: size })
   await page.setContent(`<!doctype html><html><head><style>
     @font-face{font-family:'Bowlby One';src:url(data:font/woff2;base64,${fontB64}) format('woff2');}
-    html,body{margin:0;width:${size}px;height:${size}px;background:${NAVY};display:flex;align-items:center;justify-content:center;overflow:hidden}
+    html,body{margin:0;width:${size}px;height:${size}px;background:${NOIR};display:flex;align-items:center;justify-content:center;overflow:hidden}
   </style></head><body>${logo(d)}</body></html>`)
   await page.evaluate(async () => {
     await document.fonts.load("44px 'Bowlby One'")

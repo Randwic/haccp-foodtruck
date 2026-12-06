@@ -4,7 +4,7 @@ export function PresentDot({ size = 12, className = '' }: { size?: number; class
   return <span aria-hidden="true" className={`inline-block shrink-0 rounded-full bg-brand-pink ${className}`} style={{ width: size, height: size }} />
 }
 
-/** `poster` : jaune de la charte (sur fond bleu nuit) ; sinon ambre du thème (contraste suffisant en clair). */
+/** `poster` : jaune de la charte (sur fond noir) ; sinon ambre du thème (contraste suffisant en clair). */
 export function TraceDot({ size = 12, poster = false, className = '' }: { size?: number; poster?: boolean; className?: string }) {
   return (
     <span

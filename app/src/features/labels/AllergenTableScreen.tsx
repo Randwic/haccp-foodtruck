@@ -1,6 +1,6 @@
 // Tableau des allergènes pour la clientèle (information écrite obligatoire : règlement (UE) 1169/2011,
 // décret 2015-447). Lot 4 bis : plats du menu seulement, groupés par rubrique, ● présent (rose néon) et
-// ○ peut en contenir (jaune), au style de l'affiche du propriétaire (fond bleu nuit, cadre rose, logo, titre cyan).
+// ○ peut en contenir (jaune), au style de l'affiche du propriétaire (fond noir, cadre rose, logo, titre cyan).
 // Trois rendus : écran (même affiche, défilement horizontal sur iPhone), PDF A4 paysage (pdf-lib), impression directe.
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -143,7 +143,7 @@ export function AllergenPoster({ groups, updatedLabel, print = false }: { groups
     <section
       aria-label="Tableau des allergènes"
       className={`relative min-w-[60rem] ${print ? '' : 'rounded-2xl shadow-card'}`}
-      style={{ color: POSTER.white, background: POSTER.navy, border: `5px solid ${POSTER.pink}`, padding: print ? '9mm 11mm 7mm' : '26px 34px 22px', printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }}
+      style={{ color: POSTER.white, background: POSTER.black, border: `5px solid ${POSTER.pink}`, padding: print ? '9mm 11mm 7mm' : '26px 34px 22px', printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }}
     >
       <header className="flex items-center gap-6">
         <BrandLogo size={print ? 86 : 96} title="Space Diner" />
@@ -249,7 +249,7 @@ export function AllergenPoster({ groups, updatedLabel, print = false }: { groups
 function AllergenPhoneList({ groups, updatedLabel }: { groups: AllergenTableGroup[]; updatedLabel: string }) {
   const names = (list: readonly Allergen[]) => list.map((a) => POSTER_HEADERS[a]).join(', ')
   return (
-    <section aria-label="Allergènes par plat (liste)" className="-mx-1 rounded-2xl p-4 sm:hidden" style={{ color: POSTER.white, background: POSTER.navy, border: `4px solid ${POSTER.pink}` }}>
+    <section aria-label="Allergènes par plat (liste)" className="-mx-1 rounded-2xl p-4 sm:hidden" style={{ color: POSTER.white, background: POSTER.black, border: `4px solid ${POSTER.pink}` }}>
       <div className="flex items-center gap-3">
         <BrandLogo size={56} title={null} />
         <div>
@@ -321,7 +321,7 @@ function AllergenPhoneList({ groups, updatedLabel }: { groups: AllergenTableGrou
 function A4PrintSheet({ groups, updatedLabel }: { groups: AllergenTableGroup[]; updatedLabel: string }) {
   if (typeof document === 'undefined') return null
   return createPortal(
-    <div id="a4-print-root" aria-hidden="true" style={{ width: '297mm', height: '210mm', overflow: 'hidden', background: POSTER.navy }}>
+    <div id="a4-print-root" aria-hidden="true" style={{ width: '297mm', height: '210mm', overflow: 'hidden', background: POSTER.black }}>
       <style>{'@page { size: A4 landscape; margin: 0 }'}</style>
       <AllergenPoster groups={groups} updatedLabel={updatedLabel} print />
     </div>,

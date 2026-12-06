@@ -1,5 +1,6 @@
 /* ─────────────────────────────────────────────────────────────────────────────
-   Jetons de design Space Diner · HACCP
+   Jetons de design Space Diner · HACCP (charte « noir » de décembre 2026 :
+   fond noir, rose néon, cyan néon, blanc chrome ; plus de bleu nuit)
    Thème automatique clair / sombre (prefers-color-scheme). Aucun composant ne
    contient de couleur codée en dur : tout passe par les variables ci-dessous,
    exposées à Tailwind via @theme (bg-surface, text-fg-muted, border-line…).
@@ -10,7 +11,7 @@
   color-scheme: light dark;
 
   /* Marque (fixe, identique dans les deux thèmes) */
-  --brand-navy: #0a0e1f;
+  --brand-black: #000000;
   --brand-pink: #ff2e97;
   --brand-cyan: #22e6f2;
   --brand-yellow: #ffd84a;
@@ -18,16 +19,16 @@
   --brand-chrome: #c9c9cf;
 
   /* Thème clair (par défaut) */
-  --canvas: #f4f5f8;
+  --canvas: #f5f4f1;
   --surface: #ffffff;
   --elevated: #ffffff;
-  --pressed: #e9ecf1;
-  --sunken: #eceef3;
-  --line: rgb(10 14 31 / 0.1);
-  --line-strong: rgb(10 14 31 / 0.2);
-  --fg: #0a0e1f;
-  --fg-muted: #4b5167;
-  --fg-subtle: #5f657c;
+  --pressed: #ebe9e4;
+  --sunken: #edebe6;
+  --line: rgb(0 0 0 / 0.1);
+  --line-strong: rgb(0 0 0 / 0.2);
+  --fg: #111111;
+  --fg-muted: #4f4c47;
+  --fg-subtle: #625f59;
   --accent: #0a6c75;
   --on-accent: #ffffff;
   --accent-pressed: #08555c;
@@ -37,25 +38,25 @@
   --danger-strong: #c62828;
   --on-danger: #ffffff;
   --stripe-chrome: #a9acb6;
-  --scrim: rgb(10 14 31 / 0.45);
-  --elev-card: 0 1px 2px rgb(10 14 31 / 0.05), 0 2px 8px rgb(10 14 31 / 0.04);
-  --elev-pop: 0 12px 40px rgb(10 14 31 / 0.18);
+  --scrim: rgb(0 0 0 / 0.45);
+  --elev-card: 0 1px 2px rgb(0 0 0 / 0.05), 0 2px 8px rgb(0 0 0 / 0.04);
+  --elev-pop: 0 12px 40px rgb(0 0 0 / 0.18);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --canvas: #0a0e1f;
-    --surface: #11162b;
-    --elevated: #192039;
-    --pressed: #252e50;
-    --sunken: #060915;
-    --line: rgb(201 201 207 / 0.14);
-    --line-strong: rgb(201 201 207 / 0.26);
+    --canvas: #000000;
+    --surface: #121212;
+    --elevated: #1c1c1e;
+    --pressed: #2c2c2e;
+    --sunken: #0a0a0a;
+    --line: rgb(244 241 236 / 0.14);
+    --line-strong: rgb(244 241 236 / 0.26);
     --fg: #f4f1ec;
-    --fg-muted: #aeb3c6;
-    --fg-subtle: #8d93ab;
+    --fg-muted: #b4b1ab;
+    --fg-subtle: #9a9791;
     --accent: #22e6f2;
-    --on-accent: #0a0e1f;
+    --on-accent: #000000;
     --accent-pressed: #7df0f7;
     --ok: #4ade80;
     --warn: #ffd84a;
@@ -63,7 +64,7 @@
     --danger-strong: #dc2626;
     --on-danger: #ffffff;
     --stripe-chrome: #c9c9cf;
-    --scrim: rgb(3 5 12 / 0.7);
+    --scrim: rgb(0 0 0 / 0.72);
     --elev-card: none;
     --elev-pop: 0 16px 48px rgb(0 0 0 / 0.5);
   }
@@ -97,7 +98,7 @@
   --color-on-danger: var(--on-danger);
   --color-scrim: var(--scrim);
 
-  --color-brand-navy: var(--brand-navy);
+  --color-brand-black: var(--brand-black);
   --color-brand-pink: var(--brand-pink);
   --color-brand-cyan: var(--brand-cyan);
   --color-brand-yellow: var(--brand-yellow);

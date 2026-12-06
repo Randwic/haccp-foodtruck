@@ -1,8 +1,8 @@
 // Éléments de marque Space Diner : logo (SVG) et filet signature « 3 tubes ».
 // Utilisés par touches : en-tête, verrouillage, première configuration.
 
-/** Couleurs de la charte (docs/marque/charte.md) — le logo est identique dans les deux thèmes. */
-const CHARTE = { navy: '#0A0E1F', pink: '#FF2E97', cyan: '#22E6F2', white: '#F4F1EC' } as const
+/** Couleurs de la charte (docs/marque/charte.md, fond noir depuis décembre 2026) — le logo est identique dans les deux thèmes. */
+const CHARTE = { black: '#000000', pink: '#FF2E97', cyan: '#22E6F2', white: '#F4F1EC' } as const
 
 export interface BrandLogoProps {
   /** Diamètre en px. */
@@ -36,7 +36,7 @@ export function BrandLogo({ size = 96, className = '', glow = false, title = 'Sp
       focusable="false"
       {...a11y}
     >
-      <circle cx="100" cy="100" r="97" fill={CHARTE.navy} />
+      <circle cx="100" cy="100" r="97" fill={CHARTE.black} />
       <circle cx="100" cy="100" r="91" fill="none" stroke={CHARTE.pink} strokeWidth="7" />
       <Sparkle x={52} y={60} r={5} color={CHARTE.white} />
       <Sparkle x={151} y={56} r={3.6} color={CHARTE.cyan} />
@@ -64,7 +64,7 @@ export function BrandLogo({ size = 96, className = '', glow = false, title = 'Sp
         fontFamily="'Bowlby One', sans-serif"
         fontSize="41"
         fill={CHARTE.white}
-        stroke={CHARTE.navy}
+        stroke={CHARTE.black}
         strokeWidth="7"
         strokeLinejoin="round"
         paintOrder="stroke"

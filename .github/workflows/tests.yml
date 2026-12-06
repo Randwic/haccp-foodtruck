@@ -1,0 +1,48 @@
+# Vérification automatique à chaque PR (et sur main) : types, lint, tests de l'app et des fonctions,
+# tests SQL de la base (PostgreSQL 16 jetable). Ne publie rien et ne touche pas au serveur Supabase.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Types
+        run: npm run typecheck
+      - name: Lint
+        run: npm --workspace app run lint
+      - name: Tests (app, fonctions, code partagé)
+        run: npm test
+      - name: Construction de l'app
+        run: npm run build
+
+  base:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests SQL (migrations + RLS + règles HACCP)
+        run: |
+          if [ ! -x /usr/lib/postgresql/16/bin/initdb ]; then
+            sudo apt-get update -q && sudo apt-get install -y -q postgresql-16
+          fi
+          bash supabase/tests/run.sh

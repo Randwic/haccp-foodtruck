@@ -1,11 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { useSwipeBack } from './swipeBack.ts'
 import type { Establishment, Settings, StaffMember } from '../../../shared/types.ts'
 import type { DeviceInfo } from '../core/api.ts'
 import { LockScreen } from '../features/lock/LockScreen.tsx'
-import { ManagementScreen } from '../features/management/ManagementScreen.tsx'
 import { SetupFlow } from '../features/setup/SetupFlow.tsx'
-import { SystemTestPanel } from '../features/system-test/SystemTestPanel.tsx'
 import { TemperaturesScreen } from '../features/temperatures/TemperaturesScreen.tsx'
 import { ReceptionScreen } from '../features/reception/ReceptionScreen.tsx'
 import { CookingScreen } from '../features/processes/CookingScreen.tsx'
@@ -19,13 +17,18 @@ import { CleaningScreen } from '../features/cleaning/CleaningScreen.tsx'
 import { OilScreen } from '../features/oil/OilScreen.tsx'
 import { ThermometerScreen } from '../features/thermometer/ThermometerScreen.tsx'
 import { WasteScreen } from '../features/reception/WasteScreen.tsx'
-import { DocumentsScreen } from '../features/documents/DocumentsScreen.tsx'
 import { HelpScreen } from '../features/help/HelpScreen.tsx'
 import { AppHeader } from './AppHeader.tsx'
 import { useCore } from './CoreContext.tsx'
 import { useAutoLock } from './hooks/useAutoLock.ts'
 import { InstallBanner } from './pwa/InstallBanner.tsx'
 import { OfflineBanner } from './pwa/OfflineBanner.tsx'
+
+// Espaces gérant (Gestion, Documents & PMS, contrôle, PDF) et test du système : chargés à la première
+// ouverture, pour que l'accueil s'affiche plus vite. Ils font partie du pré-cache : disponibles hors-ligne.
+const ManagementScreen = lazy(() => import('../features/management/ManagementScreen.tsx').then((m) => ({ default: m.ManagementScreen })))
+const DocumentsScreen = lazy(() => import('../features/documents/DocumentsScreen.tsx').then((m) => ({ default: m.DocumentsScreen })))
+const SystemTestPanel = lazy(() => import('../features/system-test/SystemTestPanel.tsx').then((m) => ({ default: m.SystemTestPanel })))
 
 export const DEFAULT_AUTO_LOCK_MINUTES = 5
 
@@ -196,7 +199,15 @@ export function AppShell() {
     <div className="safe-px safe-pt safe-pb flex min-h-dvh flex-col bg-canvas text-fg">
       <OfflineBanner />
       <InstallBanner />
-      {content}
+      <Suspense
+        fallback={
+          <main className="flex flex-1 items-center justify-center" aria-busy="true">
+            <p className="text-lg text-fg-muted">Chargement…</p>
+          </main>
+        }
+      >
+        {content}
+      </Suspense>
     </div>
   )
 }

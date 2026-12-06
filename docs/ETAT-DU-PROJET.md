@@ -4,6 +4,12 @@
 > Propriétaire : Cédric (food truck « Space Diner », remorque, services jeudi–samedi 18 h 30–21 h, prépa 16 h–18 h 30).
 > Il travaille seul (aide ponctuelle de son épouse). Il va lui-même chercher sa marchandise (Metro). Langue : **français**, utilisateur non développeur : expliquer simplement.
 
+## 0 undecies. Audit complet (06/12/2026 ~18 h UTC), branche `claude/project-thread-dg5yd5` (PR n°27)
+- Résultat : 866 tests vitest + 898 assertions SQL OK, types OK, npm audit 0, axe (21 écrans iPad/iPhone, clair/sombre) : seul « label-content-name-mismatch » (faible).
+- PR n°27 : `app/public/_headers` (en-têtes de sécurité Cloudflare) + `.github/workflows/tests.yml` (tests à chaque PR). Pas de migration ni de fonction à redéployer.
+- Serveur (Auth) à corriger avec l'accord de Cédric : `disable_signup` est à false en ligne (config.toml dit false), `password_min_length` 6 (app : 12), `site_url` = http://localhost:3000. Toute la RLS exige is_manager() : un compte inscrit ne voit rien.
+- À proposer : « Mot de passe oublié » côté gérant (absent), 4 index de clés étrangères (alerts, devices, sensors), chargement différé de l'espace Gestion.
+
 ## 0 decies. Aide dans l'app + guide à jour (18/11/2026 ~19 h UTC), branche `claude/project-thread-cn75ab`
 Cédric ne trouvait pas d'aide dans l'app (il n'y en avait pas : le guide PDF n'existait que sur la branche `p781co`, non fusionnée).
 - **App** : bouton « Aide » (point d'interrogation) dans l'en-tête, à côté de Verrouiller (libellé visible à partir de 1024 px), + tuile « Aide et guide » dans les Outils. Écran `features/help/` : « Ce que l'application fait toute seule » + timeline repliable (avant l'ouverture / chaque jour de service / courses / semaine / mois / au besoin), reprend `settings.opening_date`, `thermometer_check_days`, `thermometer_tolerance_c`. Lien « Guide complet (PDF) » → `app/public/guide/…pdf` (exclu du `navigateFallback`, mis en cache `haccp-guide` à la 1re ouverture, pas dans le précache).

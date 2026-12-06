@@ -1,0 +1,13 @@
+# En-têtes de sécurité servis par Cloudflare (Workers static assets) pour toutes les pages de l'app.
+# - nosniff : le navigateur ne devine pas le type d'un fichier (évite qu'un fichier soit exécuté par erreur).
+# - frame-ancestors / X-Frame-Options : l'app ne peut pas être affichée dans une page d'un autre site
+#   (protection contre les faux écrans qui piègent les clics).
+# - Referrer-Policy : l'adresse complète de l'app n'est pas transmise aux autres sites.
+# - Permissions-Policy : caméra autorisée pour l'app elle-même (scan des codes-barres / étiquettes),
+#   micro et localisation coupés (inutilisés).
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), microphone=(), geolocation=()

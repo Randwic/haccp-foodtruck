@@ -4,6 +4,12 @@
 > Propriétaire : Cédric (food truck « Space Diner », remorque, services jeudi–samedi 18 h 30–21 h, prépa 16 h–18 h 30).
 > Il travaille seul (aide ponctuelle de son épouse). Il va lui-même chercher sa marchandise (Metro). Langue : **français**, utilisateur non développeur : expliquer simplement.
 
+## 0 duodecies. Suite de l'audit (06/12/2026 ~19 h UTC), branche `claude/project-thread-dg5yd5` (PR n°29)
+- PR n°27 et n°28 fusionnées ; Auth en ligne corrigé (inscription fermée, mot de passe ≥ 12, site_url = adresse de l'app, uri_allow_list = adresse/**).
+- PR n°29 : « Mot de passe oublié ? » (ForgotPassword sur ManagerLoginScreen + ManagerReauth ; lien e-mail → `readRecoveryLink(location.hash)` lu dans main.tsx avant createApp → PasswordResetScreen), noms accessibles alignés sur le texte (Mesurer, Changer l'huile, checklists), Gestion/Documents/test système en `lazy()` (index 1,35 Mo → 1,07 Mo), migration `20261206000100_index_cles_etrangeres.sql` (4 index).
+- Mise en ligne PR n°29 : appliquer SEULEMENT la nouvelle migration (pas le seed) + modèle d'e-mail « récupération » en français, puis fusion. E-mail Supabase par défaut : envoi limité (2/h) et seulement vers les adresses de l'équipe du projet Supabase.
+- Restauration de secours : dépôt haccp-sauvegardes, `RESTAURER.md` + `scripts/restauration.py` (PR sauvegardes n°2), essai du 06/12 : 21 tables identiques.
+
 ## 0 undecies. Audit complet (06/12/2026 ~18 h UTC), branche `claude/project-thread-dg5yd5` (PR n°27)
 - Résultat : 866 tests vitest + 898 assertions SQL OK, types OK, npm audit 0, axe (21 écrans iPad/iPhone, clair/sombre) : seul « label-content-name-mismatch » (faible).
 - PR n°27 : `app/public/_headers` (en-têtes de sécurité Cloudflare) + `.github/workflows/tests.yml` (tests à chaque PR). Pas de migration ni de fonction à redéployer.

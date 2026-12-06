@@ -103,13 +103,13 @@ describe('Nettoyage — saisie', () => {
     expect(p.all_ok).toBe(false)
     expect(p.answers).toHaveLength(6)
     expect(p.answers.find((a) => a.item_id === 'eau_potable')).toEqual({ item_id: 'eau_potable', ok: false, comment: 'Réservoir vide : rempli au point d’eau' })
-    expect(screen.getByRole('button', { name: /^Checklist Ouverture — Faite aujourd’hui à 10:00/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Ouverture \(checklist\) — Faite aujourd’hui à 10:00/ })).toBeInTheDocument()
   })
 
   it('checklist tout « Oui » : all_ok = true ; plus de rappel sur l’accueil', async () => {
     const core = setup()
     await openCleaning()
-    press(/^Checklist Contrôle nuisibles/)
+    press(/^Contrôle nuisibles \(checklist\)/)
     await screen.findByRole('heading', { name: 'Contrôle nuisibles', level: 1 })
     for (const g of screen.getAllByRole('radiogroup')) fireEvent.click(within(g).getByRole('radio', { name: 'Oui' }))
     press('Enregistrer la checklist')

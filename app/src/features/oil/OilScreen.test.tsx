@@ -159,7 +159,7 @@ describe('Huiles de friture', () => {
   it('changement d’huile avec commentaire → oil_change', async () => {
     const core = setup()
     await openOil()
-    press(`Changement d’huile — ${VAT_1.name}`)
+    press(`Changer l’huile — ${VAT_1.name}`)
     await screen.findByRole('heading', { name: `Changement d’huile — ${VAT_1.name}` })
     fireEvent.change(screen.getByLabelText('Commentaire (facultatif)'), { target: { value: '12 L' } })
     press('Enregistrer le changement')

@@ -233,7 +233,7 @@ function VatPanel({ status: s, data, now, onCheck, onChange, onHistory }: { stat
         <Button onClick={onCheck} icon={<IconGauge size={20} />} aria-label={`Contrôle — ${s.vat.name}`}>
           Contrôle
         </Button>
-        <Button variant="secondary" onClick={onChange} icon={<IconOilChange size={20} />} aria-label={`Changement d’huile — ${s.vat.name}`}>
+        <Button variant="secondary" onClick={onChange} icon={<IconOilChange size={20} />} aria-label={`Changer l’huile — ${s.vat.name}`}>
           Changer l’huile
         </Button>
       </div>

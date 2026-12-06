@@ -50,7 +50,7 @@ describe('Refroidissement rapide', () => {
     expect(within(card).getByText('Échéance 11:30')).toBeInTheDocument()
 
     minutesLater(40)
-    fireEvent.click(within(card).getByRole('button', { name: 'Mesure intermédiaire — Chili con carne' }))
+    fireEvent.click(within(card).getByRole('button', { name: 'Mesurer — Chili con carne' }))
     await screen.findByRole('heading', { name: 'Mesure intermédiaire' })
     typeTemp('30')
     press('Enregistrer la mesure')

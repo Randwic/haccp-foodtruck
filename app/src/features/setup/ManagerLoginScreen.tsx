@@ -5,6 +5,7 @@ import { useManager } from '../../manager/ManagerContext.tsx'
 import { Button, Notice, TextField } from '../../ui/components/index.ts'
 import { useCore } from '../../ui/CoreContext.tsx'
 import { enrollThisDevice } from './enrollThisDevice.ts'
+import { ForgotPassword } from './ForgotPassword.tsx'
 import { PasswordField } from './PasswordField.tsx'
 import { SetupLayout, SetupProgress, type ProgressStep } from './SetupLayout.tsx'
 
@@ -90,6 +91,7 @@ export function ManagerLoginScreen({ defaultDeviceName, establishmentName, initi
         <Button type="submit" size="lg" block>
           Se connecter et enregistrer l’appareil
         </Button>
+        <ForgotPassword email={email} />
       </form>
     </SetupLayout>
   )

@@ -5,6 +5,7 @@ import { errorText, isManagerError, type ManagerApi } from '../../manager/api.ts
 import { lastManagerEmail, rememberManagerEmail } from '../../manager/helpers.ts'
 import { useManager } from '../../manager/ManagerContext.tsx'
 import { Button, Notice, TextField } from '../../ui/components/index.ts'
+import { ForgotPassword } from '../setup/ForgotPassword.tsx'
 import { PasswordField } from '../setup/PasswordField.tsx'
 
 export type ManagerAuth = { kind: 'checking' } | { kind: 'needed'; notice?: string } | { kind: 'ok' }
@@ -80,6 +81,7 @@ export function ManagerReauth({ notice, onDone, intro = 'Par sécurité, la gest
       <Button type="submit" size="lg" block disabled={busy}>
         {busy ? 'Connexion…' : 'Continuer'}
       </Button>
+      <ForgotPassword email={email} />
     </form>
   )
 }

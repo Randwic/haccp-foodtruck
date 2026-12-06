@@ -9,17 +9,19 @@ export interface SetupLayoutProps {
   stepIndex?: number
   children: ReactNode
   footer?: ReactNode
+  /** Petite ligne au-dessus du titre. */
+  kicker?: string
 }
 
 /** Mise en page des écrans de première configuration : en-tête de marque centré, contenu dans une carte. */
-export function SetupLayout({ title, intro, steps, stepIndex = 0, children, footer }: SetupLayoutProps) {
+export function SetupLayout({ title, intro, steps, stepIndex = 0, children, footer, kicker = 'Registre HACCP · Première configuration' }: SetupLayoutProps) {
   return (
     <>
       <BrandStripe />
       <main className="mx-auto w-full max-w-xl flex-1 px-4 pt-8 pb-12 sm:px-6 sm:pt-12">
         <div className="flex flex-col items-center text-center">
           <BrandLogo size={96} glow />
-          <p className="mt-4 text-[13px] font-semibold tracking-[0.08em] text-fg-subtle uppercase">Registre HACCP · Première configuration</p>
+          <p className="mt-4 text-[13px] font-semibold tracking-[0.08em] text-fg-subtle uppercase">{kicker}</p>
           <h1 className="mt-2 text-[28px] leading-tight font-bold tracking-[-0.02em] text-fg sm:text-[32px]">{title}</h1>
           {intro && <p className="mt-3 max-w-md text-[17px] leading-relaxed text-fg-muted">{intro}</p>}
         </div>

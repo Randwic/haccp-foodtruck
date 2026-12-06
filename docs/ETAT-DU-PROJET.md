@@ -4,6 +4,11 @@
 > Propriétaire : Cédric (food truck « Space Diner », remorque, services jeudi–samedi 18 h 30–21 h, prépa 16 h–18 h 30).
 > Il travaille seul (aide ponctuelle de son épouse). Il va lui-même chercher sa marchandise (Metro). Langue : **français**, utilisateur non développeur : expliquer simplement.
 
+## 0 terdecies. Nouvelle charte « noir » (06/12/2026 ~20 h UTC), branche `claude/project-thread-967h5d`
+- Cédric : « Space Diner a changé de couleur ». Source : visuels réseaux de décembre (Drive, `SpaceDiner-*-noir`, 01-02/12) = fond **noir #000000** au lieu du bleu nuit #0A0E1F ; rose, cyan, jaune, blanc chrome inchangés.
+- Fait : jetons clair/sombre neutres (`ui/theme.css`), logo (`ui/brand.tsx`), icônes PWA régénérées, barre d'état et manifeste, affiche allergènes (écran + PDF), bandeau des rapports PDF. Contrastes AA revérifiés (docs/ui.md). Étiquettes imprimées : déjà noir sur blanc, rien à changer. Guide PDF : captures encore en bleu nuit, à refaire si Cédric le veut.
+- Mise en ligne : attendre l'accord de Cédric (aucune fonction Supabase à redéployer).
+
 ## 0 duodecies. Suite de l'audit (06/12/2026 ~19 h UTC), branche `claude/project-thread-dg5yd5` (PR n°29)
 - PR n°27 et n°28 fusionnées ; Auth en ligne corrigé (inscription fermée, mot de passe ≥ 12, site_url = adresse de l'app, uri_allow_list = adresse/**).
 - PR n°29 : « Mot de passe oublié ? » (ForgotPassword sur ManagerLoginScreen + ManagerReauth ; lien e-mail → `readRecoveryLink(location.hash)` lu dans main.tsx avant createApp → PasswordResetScreen), noms accessibles alignés sur le texte (Mesurer, Changer l'huile, checklists), Gestion/Documents/test système en `lazy()` (index 1,35 Mo → 1,07 Mo), migration `20261206000100_index_cles_etrangeres.sql` (4 index).

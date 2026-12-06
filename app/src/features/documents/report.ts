@@ -39,16 +39,16 @@ export interface ReportOptions {
 }
 
 const COLORS: Record<Tone | 'rule' | 'band' | 'zebra' | 'head', string> = {
-  normal: '#151A30',
-  muted: '#5B6178',
+  normal: '#161616',
+  muted: '#5C5954',
   danger: '#B3261E',
   ok: '#1E6B34',
   warn: '#8A5300',
   accent: '#C2186B',
-  rule: '#D5D8E3',
-  band: '#0A0E1F',
-  zebra: '#F3F4F8',
-  head: '#E7E9F1',
+  rule: '#DCDAD5',
+  band: '#000000',
+  zebra: '#F5F4F1',
+  head: '#EBE9E4',
 }
 
 const hex = (lib: PdfLib, h: string): RGB => lib.rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255)
@@ -308,8 +308,8 @@ export class Report {
 
   /** Encadré coloré (avertissement, information). */
   callout(text: string, tone: 'info' | 'warn' | 'danger' | 'ok' = 'info', size = 9.5): void {
-    const fill = { info: '#EEF0F7', warn: '#FFF4DD', danger: '#FDE8E7', ok: '#E6F4EA' }[tone]
-    const bar = { info: '#5B6178', warn: '#C27C00', danger: '#B3261E', ok: '#1E6B34' }[tone]
+    const fill = { info: '#F0EFEB', warn: '#FFF4DD', danger: '#FDE8E7', ok: '#E6F4EA' }[tone]
+    const bar = { info: '#5C5954', warn: '#C27C00', danger: '#B3261E', ok: '#1E6B34' }[tone]
     const lh = size * 1.38
     const lines = this.wrap(text, size, this.width - 22)
     const h = lines.length * lh + 14

@@ -2,7 +2,7 @@
 
 | Couleur | Hex | Usage d'origine |
 |---|---|---|
-| Bleu nuit | #0A0E1F | Fond de toute la caisse |
+| Noir | #000000 | Fond (depuis décembre 2026, remplace le bleu nuit #0A0E1F ; visuels réseaux « noir » du 01-02/12) |
 | Rose néon | #FF2E97 | Bande haute, contour du logo |
 | Cyan néon | #22E6F2 | Bande basse, cadre de la trappe, slogan |
 | Jaune | #FFD84A | Pastille du téléphone |

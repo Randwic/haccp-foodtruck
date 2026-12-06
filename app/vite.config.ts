@@ -63,8 +63,8 @@ export default defineConfig({
         lang: 'fr',
         display: 'standalone',
         orientation: 'any',
-        background_color: '#0A0E1F',
-        theme_color: '#0A0E1F',
+        background_color: '#000000',
+        theme_color: '#000000',
         start_url: '/',
         icons: [
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },

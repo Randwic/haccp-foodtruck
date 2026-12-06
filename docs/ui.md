@@ -205,7 +205,7 @@ trajet court) ? », « Emballages intacts ? » ; contrat `reception` inchangé (
 - **Étiquettes** : « Préparation maison » ne propose que les préparations ; ouverture d'un produit « selon l'étiquette »
   → « DLC lue sur l'emballage » (date obligatoire, heure facultative = 23:59) ; l'étiquette imprime les allergènes en
   gras et « Traces possibles : … » dessous (traces hors payload, relues dans le catalogue à la réimpression).
-- **Tableau des allergènes** : affiche du propriétaire (fond bleu nuit, cadre rose, `BrandLogo`, titre cyan Bowlby One,
+- **Tableau des allergènes** : affiche du propriétaire (fond noir, cadre rose, `BrandLogo`, titre cyan Bowlby One,
   sous-titre jaune, ● présent / ○ peut en contenir, légende, mention remorque / boissons, « Une allergie ? »), plats du
   menu seulement ; iPad : affiche ; iPhone : liste par plat ; PDF A4 paysage (pdf-lib, Bowlby One WOFF intégré,
   pagination) ; impression directe = même affiche (`print-color-adjust: exact`).
@@ -265,18 +265,19 @@ correction d'une étape, compteurs de l'accueil), étiquettes (DLC Europe/Paris 
   `--line(-strong)`, `--fg(-muted|-subtle)`, `--accent`, `--ok`, `--warn`, `--danger(-strong)`…) redéfinies sous
   `prefers-color-scheme: dark`, exposées à Tailwind via `@theme inline` (`bg-surface`, `text-fg-muted`, `border-line`,
   `bg-ok-soft`, `shadow-card`…). **Aucune couleur Tailwind brute (slate, sky…) ni hex dans les composants.**
-- **Couleurs** : sombre = fond bleu nuit #0A0E1F, texte blanc chrome #F4F1EC, action cyan #22E6F2 ; clair = fond #F4F5F8,
-  cartes blanches, texte #0A0E1F, action cyan foncé #0A6C75. Rose néon #FF2E97 = marque uniquement (logo, filet), jamais
+- **Couleurs** : sombre = fond noir #000000 (cartes #121212, gris neutres sans teinte bleue), texte blanc chrome #F4F1EC,
+  action cyan #22E6F2 ; clair = fond #F5F4F1, cartes blanches, texte #111111, action cyan foncé #0A6C75. Charte « noir »
+  depuis décembre 2026 (plus de bleu nuit). Rose néon #FF2E97 = marque uniquement (logo, filet), jamais
   une erreur. États HACCP : vert = conforme, ambre/jaune = à faire, rouge = alerte (#FF5F57 / #BF2323, distinct du rose),
   toujours accompagnés d'une icône.
-- **Contrastes (WCAG)** — sombre : texte 17,0:1, secondaire 9,2:1, tertiaire 6,3:1, cyan/bleu nuit 12,5:1, badges
-  ok 7,8 / attente 8,9 / erreur 5,1:1, bouton danger 4,8:1. Clair : texte 17,6:1, secondaire 7,2:1, tertiaire 5,3:1
-  (≥ 4,97 sur `--sunken`), bouton principal blanc/#0A6C75 6,2:1, badges ok 5,3 / attente 4,8 / erreur 4,8:1, danger 5,6:1.
+- **Contrastes (WCAG)** — sombre : texte 16,6:1 (cartes), secondaire 8,8:1, tertiaire 6,4:1 (≥ 4,8 sur `--pressed`), cyan/noir 13,7:1,
+  badges ok 8,4 / attente 9,8 / erreur 5,4:1, bouton danger 4,8:1. Clair : texte 18,9:1, secondaire 8,6:1, tertiaire 6,4:1
+  (≥ 5,2 sur `--pressed`), bouton principal blanc/#0A6C75 6,1:1, badges ok 5,4 / attente 5,0 / erreur 4,9:1, danger 5,6:1.
 - **Marque** : `ui/brand.tsx` — `BrandLogo` (SVG, « DINER » en Bowlby One auto-hébergée via `@fontsource/bowlby-one`,
   lueur rose subtile en sombre seulement) et `BrandStripe` (3 tubes : rose, cyan, chrome). En-tête, verrouillage,
   première configuration. Police de l'interface : police système (SF Pro sur iOS), chiffres tabulaires pour heures/températures.
 - **Icônes** : Lucide (`lucide-react`) via `ui/icons.tsx` uniquement (épaisseur 1,75). Aucun emoji ni pictogramme Unicode.
-- **Icônes PWA** : `cd app && node scripts/generate-icons.mjs` (rend `BrandLogo` sur fond bleu nuit avec Playwright).
+- **Icônes PWA** : `cd app && node scripts/generate-icons.mjs` (rend `BrandLogo` sur fond noir avec Playwright).
 
 ## Documents & contrôle (`app/src/features/documents/`, `control/`, `pms/`, lot 7)
 Écran gérant ouvert par la tuile « Documents & PMS » (`DocumentsScreen.tsx`), 3 onglets ; session gérant via `management/useManagerSession.tsx`.

@@ -40,7 +40,7 @@ export async function buildLabelPdf(layout: LabelLayout, copies: number, fonts: 
 }
 
 // ---------- Tableau des allergènes (A4) ----------
-// Affiche clientèle au style du tableau du propriétaire : fond bleu nuit, cadre rose néon, logo, titre cyan en
+// Affiche clientèle au style du tableau du propriétaire : fond noir, cadre rose néon, logo, titre cyan en
 // Bowlby One, sous-titre jaune ; plats du menu groupés par rubrique ; ● rose = présent, ○ jaune = peut en contenir.
 
 export type { AllergenTableGroup, AllergenTableRow } from './allergenTable.ts'
@@ -54,7 +54,7 @@ export interface AllergenTableInput {
 export const A4_LANDSCAPE: [number, number] = [841.89, 595.28]
 
 /** Couleurs de la charte (docs/marque). */
-export const POSTER = { navy: '#0A0E1F', band: '#121833', rule: '#2B3358', pink: '#FF2E97', cyan: '#22E6F2', yellow: '#FFD84A', white: '#F4F1EC', chrome: '#C9C9CF' } as const
+export const POSTER = { black: '#000000', band: '#161616', rule: '#333333', pink: '#FF2E97', cyan: '#22E6F2', yellow: '#FFD84A', white: '#F4F1EC', chrome: '#C9C9CF' } as const
 
 const hex = (lib: PdfLib, h: string) => lib.rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255)
 
@@ -104,7 +104,7 @@ export async function buildAllergenTablePdf(input: AllergenTableInput, fonts: La
       const k = r * 0.28
       return `M${x} ${y0 - r}Q${x + k} ${y0 - k} ${x + r} ${y0}Q${x + k} ${y0 + k} ${x} ${y0 + r}Q${x - k} ${y0 + k} ${x - r} ${y0}Q${x - k} ${y0 - k} ${x} ${y0 - r}Z`
     }
-    page.drawSvgPath(circle(100, 100, 97), { ...at, color: c.navy })
+    page.drawSvgPath(circle(100, 100, 97), { ...at, color: c.black })
     page.drawSvgPath(circle(100, 100, 91), { ...at, borderColor: c.pink, borderWidth: 7 * s })
     page.drawSvgPath(sparkle(52, 60, 5), { ...at, color: c.white })
     page.drawSvgPath(sparkle(151, 56, 3.6), { ...at, color: c.cyan })
@@ -134,7 +134,7 @@ export async function buildAllergenTablePdf(input: AllergenTableInput, fonts: La
   const newPage = (first: boolean) => {
     if (!first) page = doc.addPage(A4_LANDSCAPE)
     pages.push(page)
-    page.drawRectangle({ x: 0, y: 0, width: W, height: H, color: c.navy })
+    page.drawRectangle({ x: 0, y: 0, width: W, height: H, color: c.black })
     page.drawRectangle({ x: 11, y: 11, width: W - 22, height: H - 22, borderColor: c.pink, borderWidth: 3.2 })
     logo(m + 4, 22, 74)
     const tx = m + 96

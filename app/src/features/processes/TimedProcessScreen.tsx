@@ -357,7 +357,7 @@ function RunningCard({ batch, rule, data, now, onMeasure }: { batch: TimedBatch;
         {last.step === 'start' ? 'Aucune mesure intermédiaire' : `Dernière mesure : ${formatTemperature(last.value_c)} à ${formatTime(last.time, tz)}`}
       </p>
       <div className="mt-auto grid grid-cols-2 gap-3">
-        <Button variant="secondary" onClick={() => onMeasure(batch, 'check')} aria-label={`Mesure intermédiaire — ${batch.product}`}>
+        <Button variant="secondary" onClick={() => onMeasure(batch, 'check')} aria-label={`Mesurer — ${batch.product}`}>
           Mesurer
         </Button>
         <Button onClick={() => onMeasure(batch, 'end')} icon={<IconFinish size={20} />} aria-label={`Clôturer — ${batch.product}`}>

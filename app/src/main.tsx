@@ -16,6 +16,7 @@ import { createCore, createHttpTransport, createMockTransport, notifyActivity } 
 import { registerLabelScanning } from './features/reception/scan/register.tsx'
 import { createMockManagerApi, createSupabaseManagerApi, withEstablishmentName, type ManagerApi } from './manager/index.ts'
 import { demoAlerts } from './features/alerts/demoData.ts'
+import { readRecoveryLink } from './manager/passwordReset.ts'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // POINT DE BRANCHEMENT DU CORE ET DE L'ESPACE GÉRANT — le seul endroit à modifier.
@@ -158,6 +159,8 @@ function createApp(): { core: CoreApi; manager: ManagerApi } {
   const named = withEstablishmentName(server, () => manager.simulate.state().establishment_name)
   return { core: createCore({ transport: named }), manager }
 }
+// À lire avant createApp() : le client Supabase efface le # du lien « mot de passe oublié » en l'ouvrant.
+const recovery = readRecoveryLink(location.hash)
 const { core, manager } = createApp()
 // Achats : lecture automatique de l'étiquette (lot, DLC/DDM) et scan du code-barres, sur l'appareil.
 registerLabelScanning()
@@ -165,6 +168,6 @@ registerLabelScanning()
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {new URLSearchParams(location.search).has('essai') && <TrialBanner />}
-    <App core={core} manager={manager} />
+    <App core={core} manager={manager} recovery={recovery} />
   </StrictMode>,
 )

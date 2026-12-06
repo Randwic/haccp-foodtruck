@@ -58,7 +58,7 @@ describe('Rappel produit', () => {
     await screen.findByRole('heading', { name: 'Achats & réception', level: 1 })
     press(/^Rappel produit/)
     expect(await screen.findByRole('tab', { name: /Rappel produit/, selected: true })).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('N° de lot ou code-barres'), { target: { value: 'l 2311a' } })
+    fireEvent.change(await screen.findByLabelText('N° de lot ou code-barres'), { target: { value: 'l 2311a' } })
     press('Chercher')
     expect(await screen.findByText('2 produit(s) à retirer ou à vérifier')).toBeInTheDocument()
     expect(screen.getByText('Épaule de porc')).toBeInTheDocument()

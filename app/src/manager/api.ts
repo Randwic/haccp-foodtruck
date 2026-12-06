@@ -204,6 +204,13 @@ export interface ManagerApi {
   signOut(): Promise<void>
   /** Email du gérant si une session valide (ou renouvelable) existe, sinon null. */
   sessionEmail(): Promise<string | null>
+  /**
+   * Mot de passe oublié : envoie un e-mail avec un lien pour en choisir un nouveau. Même réponse que
+   * l'adresse soit connue ou non (on ne révèle pas quels comptes existent).
+   */
+  requestPasswordReset(email: string): Promise<void>
+  /** Après ouverture du lien reçu par e-mail (session de récupération active) : enregistre le nouveau mot de passe. */
+  completePasswordReset(newPassword: string): Promise<void>
 
   /** Crée un appareil côté serveur (session gérant requise). À passer ensuite à core.enrollDevice. */
   enrollDevice(name: string): Promise<DeviceEnrollResponse>

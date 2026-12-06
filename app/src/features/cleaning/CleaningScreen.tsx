@@ -228,7 +228,7 @@ function ChecklistRow({ status: s, onOpen }: { status: ChecklistStatus; onOpen: 
       <button
         type="button"
         onClick={onOpen}
-        aria-label={`Checklist ${s.checklist.name} — ${s.label}`}
+        aria-label={`${s.checklist.name} (checklist) — ${s.label}`}
         className={`flex min-h-20 w-full items-center gap-4 rounded-2xl border bg-surface px-4 py-3.5 text-left shadow-card transition-[background-color,transform] active:scale-[0.99] active:bg-pressed sm:px-5 ${dueBorder(s.state)}`}
       >
         <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">

@@ -202,6 +202,43 @@ export function createSupabaseManagerApi(opts: SupabaseManagerOptions): ManagerA
       }
     },
 
+    async requestPasswordReset(email) {
+      let res
+      try {
+        res = await sb.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: `${location.origin}/` })
+      } catch {
+        throw new ManagerError('network', MESSAGES.network)
+      }
+      const e = res.error as (Error & { status?: number; code?: string }) | null
+      if (!e) return
+      if (e.status === 429 || e.code === 'over_email_send_rate_limit' || e.code === 'over_request_rate_limit') {
+        throw new ManagerError('rate_limited', 'Trop de demandes d’e-mail. Réessayez dans une heure.', 429)
+      }
+      if (!e.status || /fetch/i.test(e.message)) throw new ManagerError('network', MESSAGES.network)
+      throw new ManagerError('server', MESSAGES.server, e.status ?? null)
+    },
+
+    async completePasswordReset(newPassword) {
+      const { data } = await sb.auth.getSession()
+      if (!data.session) throw new ManagerError('unauthorized', 'Le lien a expiré ou a déjà servi. Demandez un nouvel e-mail depuis l’écran de connexion gérant.')
+      let res
+      try {
+        res = await sb.auth.updateUser({ password: newPassword })
+      } catch {
+        throw new ManagerError('network', MESSAGES.network)
+      }
+      const e = res.error as (Error & { status?: number; code?: string }) | null
+      if (!e) {
+        // Ce navigateur (souvent Safari, ouvert depuis l'e-mail) ne garde pas de session gérant.
+        await sb.auth.signOut({ scope: 'local' }).catch(() => {})
+        return
+      }
+      if (e.code === 'same_password') throw new ManagerError('validation', 'Choisissez un mot de passe différent de l’ancien.', 422)
+      if (e.code === 'weak_password') throw new ManagerError('validation', 'Mot de passe trop faible : au moins 12 caractères.', 422)
+      if (e.status === 401 || e.status === 403) throw new ManagerError('unauthorized', 'Le lien a expiré. Demandez un nouvel e-mail depuis l’écran de connexion gérant.', e.status)
+      throw new ManagerError('server', `Changement impossible : ${e.message}`, e.status ?? null)
+    },
+
     async sessionEmail() {
       const { data } = await sb.auth.getSession()
       const s = data.session

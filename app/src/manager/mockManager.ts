@@ -119,6 +119,10 @@ export interface MockManagerApi extends ManagerApi {
     expireSession(): void
     /** État courant (copie). */
     state(): MockState
+    /** Adresses pour lesquelles un e-mail « mot de passe oublié » a été demandé. */
+    resetRequests(): string[]
+    /** Simule l'ouverture du lien reçu par e-mail (session de récupération active). */
+    openResetLink(): void
   }
 }
 
@@ -210,6 +214,9 @@ export function createMockManagerApi(opts: MockManagerOptions = {}): MockManager
   let offline = false
   let pendingFailure: ManagerError | null = null
   let failedLogins = 0
+  const resetRequests: string[] = []
+  let resetPending: string | null = null
+  let recovering = false
 
   let state: MockState = initialState(opts.seeded ?? false)
   if (opts.catalog) {
@@ -449,6 +456,24 @@ export function createMockManagerApi(opts: MockManagerOptions = {}): MockManager
 
     async sessionEmail() {
       return state.session
+    },
+
+    async requestPasswordReset(email) {
+      await gate()
+      const e = email.trim().toLowerCase()
+      resetRequests.push(e)
+      if (state.account?.email === e) resetPending = e
+    },
+
+    async completePasswordReset(newPassword) {
+      await gate()
+      if (!recovering || !state.account) throw new ManagerError('unauthorized', 'Le lien a expiré ou a déjà servi. Demandez un nouvel e-mail depuis l’écran de connexion gérant.')
+      if (newPassword.length < 12) throw new ManagerError('validation', 'Mot de passe trop faible : au moins 12 caractères.', 422)
+      if (newPassword === state.account.password) throw new ManagerError('validation', 'Choisissez un mot de passe différent de l’ancien.', 422)
+      state.account = { ...state.account, password: newPassword }
+      recovering = false
+      failedLogins = 0
+      save()
     },
 
     async enrollDevice(name): Promise<DeviceEnrollResponse> {
@@ -893,6 +918,11 @@ export function createMockManagerApi(opts: MockManagerOptions = {}): MockManager
         state.session = null
       },
       state: () => clone(state),
+      resetRequests: () => [...resetRequests],
+      openResetLink() {
+        recovering = resetPending !== null
+        resetPending = null
+      },
     },
   }
   return api

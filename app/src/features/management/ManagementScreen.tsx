@@ -1,9 +1,9 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ManagerProvider, useManager } from '../../manager/ManagerContext.tsx'
-import { Badge, Button, useToast } from '../../ui/components/index.ts'
+import { Badge, useToast } from '../../ui/components/index.ts'
 import { useCore } from '../../ui/CoreContext.tsx'
 import { useOnline } from '../../ui/hooks/useOnline.ts'
-import { IconChecklist, IconChevronLeft, IconCleaning, IconFridge, IconOffline, IconProduct, IconRecipe, IconSettings, IconSupplier, IconUsers, type IconProps } from '../../ui/icons.tsx'
+import { IconChecklist, IconChevronRight, IconCleaning, IconFridge, IconOffline, IconProduct, IconRecipe, IconSettings, IconSupplier, IconUsers, type IconProps } from '../../ui/icons.tsx'
 import { ManagerReauth, useManagerSession } from './useManagerSession.tsx'
 import { ManagementContext, type ManagementTools, type RunWrite } from './common.tsx'
 import { EquipmentSection } from './EquipmentSection.tsx'
@@ -15,18 +15,71 @@ import { RecipeSection } from './RecipeSection.tsx'
 import { LabelSettingsCard } from './LabelSettingsCard.tsx'
 import { CleaningSection } from './CleaningSection.tsx'
 import { ChecklistSection } from './ChecklistSection.tsx'
+import { BackButton } from '../processes/common.tsx'
 
 type Tab = 'equipment' | 'staff' | 'suppliers' | 'products' | 'recipes' | 'cleaning' | 'checklists' | 'settings'
-const TABS: { id: Tab; label: string; Icon: (p: IconProps) => ReactNode }[] = [
-  { id: 'equipment', label: 'Équipements', Icon: IconFridge },
-  { id: 'staff', label: 'Équipe', Icon: IconUsers },
-  { id: 'suppliers', label: 'Fournisseurs', Icon: IconSupplier },
-  { id: 'products', label: 'Produits', Icon: IconProduct },
-  { id: 'recipes', label: 'Recettes', Icon: IconRecipe },
-  { id: 'cleaning', label: 'Nettoyage', Icon: IconCleaning },
-  { id: 'checklists', label: 'Checklists', Icon: IconChecklist },
-  { id: 'settings', label: 'Réglages', Icon: IconSettings },
+type Section = { id: Tab; label: string; hint: string; Icon: (p: IconProps) => ReactNode }
+/** Menu de Gestion : rubriques rangées par thème, chacune avec une phrase d'explication. */
+const GROUPS: { title: string; items: Section[] }[] = [
+  {
+    title: 'Mon camion',
+    items: [
+      { id: 'equipment', label: 'Équipements', hint: 'Frigos, congélateur, friteuses et leurs températures', Icon: IconFridge },
+      { id: 'cleaning', label: 'Nettoyage', hint: 'Plan de nettoyage : quoi nettoyer, quand, avec quoi', Icon: IconCleaning },
+      { id: 'checklists', label: 'Checklists', hint: 'Listes à cocher (ouverture, nuisibles…) : ajouter, activer ou désactiver', Icon: IconChecklist },
+    ],
+  },
+  {
+    title: 'Ma carte',
+    items: [
+      { id: 'products', label: 'Produits', hint: 'Ce que vous achetez : conservation, durée après ouverture, allergènes', Icon: IconProduct },
+      { id: 'recipes', label: 'Recettes', hint: 'Vos plats et préparations maison, leurs ingrédients', Icon: IconRecipe },
+      { id: 'suppliers', label: 'Fournisseurs', hint: 'Metro, boulanger… proposés aux Achats', Icon: IconSupplier },
+    ],
+  },
+  {
+    title: 'Mon équipe',
+    items: [{ id: 'staff', label: 'Équipe', hint: 'Personnes, codes PIN, gérant ou équipier', Icon: IconUsers }],
+  },
+  {
+    title: 'Réglages',
+    items: [{ id: 'settings', label: 'Réglages', hint: 'Ce qui s’affiche sur l’accueil, heures des relevés, étiquettes, sécurité', Icon: IconSettings }],
+  },
 ]
+const SECTIONS = GROUPS.flatMap((g) => g.items)
+
+function SectionMenu({ onOpen }: { onOpen: (t: Tab) => void }) {
+  return (
+    <nav aria-label="Rubriques de gestion" className="flex flex-col gap-7">
+      {GROUPS.map((g) => (
+        <section key={g.title} aria-label={g.title}>
+          <h2 className="mb-2.5 text-[13px] font-semibold tracking-[0.08em] text-fg-subtle uppercase">{g.title}</h2>
+          <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {g.items.map((t) => (
+              <li key={t.id}>
+                <button
+                  type="button"
+                  aria-label={t.label}
+                  onClick={() => onOpen(t.id)}
+                  className="flex min-h-[76px] w-full items-center gap-4 rounded-2xl border border-line bg-surface p-4 text-left shadow-card transition-colors active:bg-pressed"
+                >
+                  <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+                    <t.Icon size={24} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[18px] font-semibold text-fg">{t.label}</span>
+                    <span className="mt-0.5 block text-[15px] leading-snug text-fg-muted">{t.hint}</span>
+                  </span>
+                  <IconChevronRight aria-hidden="true" size={20} className="shrink-0 text-fg-subtle" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </nav>
+  )
+}
 
 /** Espace Gestion (gérant uniquement) : exige Internet et une session gérant valide. */
 export function ManagementScreen({ onBack, meId, onOpenAllergens }: { onBack: () => void; meId: string | null; onOpenAllergens?: () => void }) {
@@ -35,7 +88,12 @@ export function ManagementScreen({ onBack, meId, onOpenAllergens }: { onBack: ()
   const toast = useToast()
   const online = useOnline()
   const { auth, setAuth, guarded } = useManagerSession()
-  const [tab, setTab] = useState<Tab>('equipment')
+  const [tab, setTab] = useState<Tab | null>(null)
+  const current = SECTIONS.find((t) => t.id === tab) ?? null
+  // Changement de rubrique : on repart du haut de la page (sinon on arrive au milieu de la liste).
+  useEffect(() => {
+    if (typeof window.scrollTo === 'function') try { window.scrollTo(0, 0) } catch { /* jsdom */ }
+  }, [tab])
 
   const run = useCallback<RunWrite>(
     async (fn, success) => {
@@ -67,26 +125,8 @@ export function ManagementScreen({ onBack, meId, onOpenAllergens }: { onBack: ()
   } else {
     body = (
       <>
-        <div role="tablist" aria-label="Rubriques de gestion" className="mb-8 grid grid-cols-4 gap-1 rounded-xl bg-sunken p-1 lg:grid-cols-8">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              id={`tab-${t.id}`}
-              aria-selected={tab === t.id}
-              aria-controls={`panel-${t.id}`}
-              onClick={() => setTab(t.id)}
-              className={`flex min-h-12 min-w-0 items-center justify-center gap-1.5 rounded-lg px-0.5 text-[13px] font-semibold sm:text-[15px] transition-colors sm:px-2 ${
-                tab === t.id ? 'bg-elevated text-fg shadow-card' : 'text-fg-muted active:bg-pressed'
-              }`}
-            >
-              <t.Icon className={`hidden sm:inline ${tab === t.id ? 'text-accent' : ''}`} size={18} />
-              {t.label}
-            </button>
-          ))}
-        </div>
-        <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+        {tab === null && <SectionMenu onOpen={setTab} />}
+        <div>
           {tab === 'equipment' && <EquipmentSection />}
           {tab === 'staff' && <StaffSection />}
           {tab === 'suppliers' && <SupplierSection />}
@@ -109,11 +149,9 @@ export function ManagementScreen({ onBack, meId, onOpenAllergens }: { onBack: ()
     <ManagerProvider manager={guarded}>
       <ManagementContext.Provider value={tools}>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-10 sm:px-6 sm:pt-6">
-          <Button variant="ghost" onClick={onBack} icon={<IconChevronLeft size={22} />} className="-ml-3 px-3 text-accent">
-            Accueil
-          </Button>
-          <div className="mt-2 mb-6 flex flex-wrap items-center gap-3">
-            <h1 className="text-[28px] leading-tight font-bold tracking-[-0.02em] text-fg sm:text-[32px]">Gestion</h1>
+          {current ? <BackButton label="Gestion" onClick={() => setTab(null)} /> : <BackButton label="Accueil" onClick={onBack} />}
+          <div className="mb-6 flex flex-wrap items-center gap-3">
+            <h1 className="text-[28px] leading-tight font-bold tracking-[-0.02em] text-fg sm:text-[32px]">{current?.label ?? 'Gestion'}</h1>
             {manager.mode === 'mock' && (
               <span title="Aucun serveur configuré : données simulées">
                 <Badge tone="warn">Serveur simulé</Badge>

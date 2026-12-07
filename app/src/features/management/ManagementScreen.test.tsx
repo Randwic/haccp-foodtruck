@@ -14,11 +14,19 @@ afterEach(async () => {
 
 const type = (label: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
 
-async function openManagement(manager: MockManagerApi = createMockManagerApi({ seeded: true, signedIn: true })) {
+async function openManagement(manager: MockManagerApi = createMockManagerApi({ seeded: true, signedIn: true }), first: string | null = 'Équipements') {
   renderWithCore(createFakeCore({ enrolled: true, unlockedStaffId: 'staff-gerant' }), undefined, manager)
   fireEvent.click(await screen.findByRole('button', { name: /Gestion/ }))
   await screen.findByRole('heading', { name: 'Gestion' })
+  if (first) await section(first)
   return manager
+}
+
+/** Ouvre une rubrique du menu de Gestion (en revenant d'abord au menu si une rubrique est ouverte). */
+async function section(name: string) {
+  const back = screen.queryByRole('button', { name: 'Gestion' })
+  if (back && back.hasAttribute('data-swipe-back')) fireEvent.click(back)
+  fireEvent.click(await screen.findByRole('button', { name }))
 }
 
 describe('Gestion – accès', () => {
@@ -30,7 +38,7 @@ describe('Gestion – accès', () => {
 
   it('visible pour le gérant ; sans session, demande le mot de passe gérant', async () => {
     const manager = createMockManagerApi({ seeded: true })
-    await openManagement(manager)
+    await openManagement(manager, null)
     expect(await screen.findByRole('heading', { name: 'Mot de passe gérant' })).toBeInTheDocument()
     type('Email', 'gerant@demo.fr')
     type('Mot de passe', 'faux-mot-de-passe')
@@ -38,21 +46,21 @@ describe('Gestion – accès', () => {
     expect(await screen.findByText('Email ou mot de passe incorrect.')).toBeInTheDocument()
     type('Mot de passe', 'demo-demo-demo')
     fireEvent.click(screen.getByRole('button', { name: 'Continuer' }))
-    expect(await screen.findByRole('tab', { name: 'Équipements' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Équipements' })).toBeInTheDocument()
   })
 
   it('session expirée pendant l’usage : redemande le mot de passe', async () => {
     const manager = await openManagement()
     await screen.findByText('Frigo 1')
     manager.simulate.expireSession()
-    fireEvent.click(screen.getByRole('tab', { name: 'Équipe' }))
+    await section('Équipe')
     expect(await screen.findByRole('heading', { name: 'Mot de passe gérant' })).toBeInTheDocument()
     expect(screen.getByText(/session gérant a expiré/)).toBeInTheDocument()
   })
 
   it('hors-ligne : explique que la gestion nécessite Internet', async () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
-    await openManagement()
+    await openManagement(undefined, null)
     expect(screen.getByText('La gestion nécessite une connexion Internet.')).toBeInTheDocument()
   })
 })
@@ -138,7 +146,7 @@ describe('Gestion – équipements', () => {
 describe('Gestion – équipe', () => {
   it('ajoute un employé avec un PIN saisi deux fois (seul le hash est envoyé)', async () => {
     const manager = await openManagement()
-    fireEvent.click(await screen.findByRole('tab', { name: 'Équipe' }))
+    await section('Équipe')
     fireEvent.click(await screen.findByRole('button', { name: 'Ajouter un employé' }))
     fireEvent.change(screen.getByLabelText('Prénom et nom'), { target: { value: 'Léa Dupont' } })
     fireEvent.click(screen.getByRole('button', { name: 'Continuer' }))
@@ -156,7 +164,7 @@ describe('Gestion – équipe', () => {
 
   it('désactive puis réactive un employé ; impossible de se désactiver soi-même', async () => {
     const manager = await openManagement()
-    fireEvent.click(await screen.findByRole('tab', { name: 'Équipe' }))
+    await section('Équipe')
     await screen.findByRole('button', { name: 'Désactiver – Équipier' })
     expect(screen.queryByRole('button', { name: 'Désactiver – Gérant' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Désactiver – Équipier' }))
@@ -169,7 +177,7 @@ describe('Gestion – équipe', () => {
 describe('Gestion – réglages', () => {
   it('modifie le nom et le délai de verrouillage (1 à 30 min)', async () => {
     const manager = await openManagement()
-    fireEvent.click(await screen.findByRole('tab', { name: 'Réglages' }))
+    await section('Réglages')
     const name = await screen.findByLabelText('Nom de l’établissement')
     fireEvent.change(name, { target: { value: 'Chez Lulu' } })
     for (let i = 0; i < 40; i++) fireEvent.click(screen.getByRole('button', { name: 'Augmenter d’une minute' }))
@@ -182,7 +190,7 @@ describe('Gestion – réglages', () => {
 
   it('heures des relevés : 1 à 6 heures HH:MM, sans doublon, enregistrées triées', async () => {
     const manager = await openManagement()
-    fireEvent.click(await screen.findByRole('tab', { name: 'Réglages' }))
+    await section('Réglages')
     expect(await screen.findByLabelText('Heure de relevé 1')).toHaveValue('08:00')
     expect(screen.getByLabelText('Heure de relevé 2')).toHaveValue('18:00')
 
@@ -211,7 +219,7 @@ describe('Gestion – réglages', () => {
 
   it('« Pas encore ouvert » : date d’ouverture enregistrée, puis retirée ; date invalide refusée', async () => {
     const manager = await openManagement()
-    fireEvent.click(await screen.findByRole('tab', { name: 'Réglages' }))
+    await section('Réglages')
     const sw = await screen.findByRole('switch', { name: 'Pas encore ouvert' })
     expect(sw).toHaveAttribute('aria-checked', 'false')
     fireEvent.click(sw)
@@ -230,7 +238,7 @@ describe('Gestion – réglages', () => {
 
   it('report du créneau oublié (interrupteur) et DLC après décongélation (0 à 30 jours)', async () => {
     const manager = await openManagement()
-    fireEvent.click(await screen.findByRole('tab', { name: 'Réglages' }))
+    await section('Réglages')
     const sw = await screen.findByRole('switch', { name: 'Créneau oublié la veille reste à faire' })
     expect(sw).toHaveAttribute('aria-checked', 'true')
     fireEvent.click(sw)
@@ -269,6 +277,7 @@ describe('Gestion – répercussion sur l’appareil (vrai core + serveur simul�
     renderWithCore(core, undefined, manager)
     await unlockAs('Gérant', DEMO_PINS.manager)
     fireEvent.click(await screen.findByRole('button', { name: /Gestion/ }, { timeout: 5000 }))
+    await section('Équipements')
     fireEvent.click(await screen.findByRole('button', { name: 'Ajouter un équipement' }))
     fireEvent.change(screen.getByLabelText('Nom'), { target: { value: 'Frigo 3' } })
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }))
@@ -277,7 +286,7 @@ describe('Gestion – répercussion sur l’appareil (vrai core + serveur simul�
     const eq = (await core.listEquipment()).find((e) => e.name === 'Frigo 3')!
     await waitFor(async () => expect(await core.listThresholds()).toContainEqual(expect.objectContaining({ equipment_id: eq.id, max_c: 4 })))
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Équipe' }))
+    await section('Équipe')
     fireEvent.click(await screen.findByRole('button', { name: 'Désactiver – Équipier' }))
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Désactiver' }))
     await waitFor(async () => expect((await core.listStaff()).map((s) => s.id)).not.toContain(DEMO_STAFF[1].id))
@@ -298,3 +307,26 @@ describe('Gestion – répercussion sur l’appareil (vrai core + serveur simul�
     expect(await core.getSettings()).toMatchObject({ missed_slot_carry_over: false, thaw_dlc_days: 5 })
   })
 })
+
+describe('Gestion – menu et réglages', () => {
+  it('menu par thème, retour au menu par « Gestion »', async () => {
+    await openManagement(undefined, null)
+    for (const g of ['Mon camion', 'Ma carte', 'Mon équipe']) expect(screen.getByRole('heading', { name: g })).toBeInTheDocument()
+    await section('Fournisseurs')
+    expect(screen.getByRole('heading', { level: 1, name: 'Fournisseurs' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Gestion' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Gestion' })).toBeInTheDocument()
+  })
+
+  it('réglages : une modification non enregistrée est signalée, puis disparaît une fois enregistrée', async () => {
+    await openManagement(undefined, 'Réglages')
+    const sw = await screen.findByRole('switch', { name: /Je commence \/ Je termine mon service/ })
+    expect(screen.queryByText('Modifications pas encore enregistrées')).toBeNull()
+    fireEvent.click(sw)
+    expect(screen.getByText('Modifications pas encore enregistrées')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les réglages' }))
+    expect(await screen.findByText('Réglages enregistrés')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText('Modifications pas encore enregistrées')).toBeNull())
+  })
+})
+

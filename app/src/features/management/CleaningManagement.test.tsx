@@ -17,7 +17,7 @@ function setup() {
 }
 async function openTab(name: string) {
   fireEvent.click(await screen.findByRole('button', { name: /^Gestion/ }))
-  fireEvent.click(await screen.findByRole('tab', { name }))
+  fireEvent.click(await screen.findByRole('button', { name }))
 }
 
 describe('aides : identifiants de points et règles de la base', () => {

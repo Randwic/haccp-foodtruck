@@ -295,6 +295,31 @@ export interface ThermometerCheckPayload {
 /** Réglages thermomètres (ajoutés à Settings) : écart admis ±1 °C, vérification au moins tous les 30 jours. */
 export const DEFAULT_THERMOMETER_SETTINGS = { thermometer_tolerance_c: 1, thermometer_check_days: 30 } as const
 
+// ───────────────────────────── Lot 10 : journal du service, semaine relue ─────────────────────────────
+
+/**
+ * Journal d'un jour de service — type 'service_day' (food truck : le lieu change d'un jour à l'autre).
+ * Sert à retrouver où l'on était et ce qui a été servi (TIAC, rappel produit). Un seul journal « en vigueur »
+ * par jour : une nouvelle saisie du même jour passe par une correction.
+ */
+export interface ServiceDayPayload {
+  service_date: string // AAAA-MM-JJ (jour local du service)
+  location: string // lieu : marché, parking, événement… 1..80
+  dishes: string[] // plats servis (carte, plat du mois, saisie libre), 0..40 noms de 1..60
+  covers?: number // nombre approximatif de clients, entier 0..2000
+  comment?: string // 0..300
+}
+
+/**
+ * « Semaine relue » — type 'week_review' : le gérant atteste avoir relu les enregistrements d'une semaine
+ * (relevés, écarts, actions correctives). `week_start` = lundi de la semaine (AAAA-MM-JJ).
+ */
+export interface WeekReviewPayload {
+  week_start: string // AAAA-MM-JJ, un lundi
+  issues: number // écarts sans action corrective constatés à la relecture (entier 0..999)
+  comment?: string // 0..300
+}
+
 // ───────────────────────────── Lot 6 : capteurs & alertes ─────────────────────────────
 
 export type SensorVendor = 'shelly_ht' | 'thermoworks_node' | 'tempstick' | 'generic'

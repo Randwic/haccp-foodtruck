@@ -4,6 +4,12 @@
 import type { ComponentType } from 'react'
 import {
   Bell,
+  MapPin,
+  NotebookPen,
+  QrCode,
+  CalendarCheck,
+  Rocket,
+  DoorClosed,
   BookOpen,
   CircleQuestionMark,
   BellRing,
@@ -210,3 +216,11 @@ export const IconOilChange = make(RefreshCcw, 'IconOilChange')
 export const IconStrip = make(TestTube, 'IconStrip')
 export const IconMoveUp = make(ArrowUp, 'IconMoveUp')
 export const IconMoveDown = make(ArrowDown, 'IconMoveDown')
+
+// Journal du service, bilan, QR code, début / fin de service (lot 10)
+export const IconLocation = make(MapPin, 'IconLocation')
+export const IconJournal = make(NotebookPen, 'IconJournal')
+export const IconQr = make(QrCode, 'IconQr')
+export const IconReviewed = make(CalendarCheck, 'IconReviewed')
+export const IconServiceStart = make(Rocket, 'IconServiceStart')
+export const IconServiceEnd = make(DoorClosed, 'IconServiceEnd')

@@ -12,6 +12,8 @@ export const RECORD_TYPES = [
   'oil_check',
   'oil_change',
   'thermometer_check',
+  'service_day',
+  'week_review',
   'reception',
   'label_printed',
   'waste',

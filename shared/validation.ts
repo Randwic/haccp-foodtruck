@@ -29,6 +29,8 @@ export const RECORD_TYPES = [
   'oil_check',
   'oil_change',
   'thermometer_check',
+  'service_day',
+  'week_review',
   'reception',
   'label_printed',
   'waste',
@@ -61,6 +63,8 @@ export const SUPPORTED_RECORD_TYPES = [
   'oil_check',
   'oil_change',
   'thermometer_check',
+  'service_day',
+  'week_review',
   'alert_ack',
   'correction',
 ] as const
@@ -128,6 +132,13 @@ export const LIMITS = {
   alertAckCommentMax: 300,
   /** Lot 9 (vérification des thermomètres). */
   thermometerNameMax: 40,
+  serviceLocationMax: 80,
+  serviceDishesMax: 40,
+  serviceDishMax: 60,
+  serviceCoversMax: 2000,
+  serviceCommentMax: 300,
+  weekReviewIssuesMax: 999,
+  weekReviewCommentMax: 300,
   thermometerCommentMax: 300,
   thermometerReferenceMinC: -20,
   thermometerReferenceMaxC: 110,
@@ -401,6 +412,17 @@ const polarField: FieldCheck = (v, name) => {
   if (Math.round(v * 10) / 10 !== v) return `${name} : une décimale maximum`
   return null
 }
+/** Entier borné (journal du service, semaine relue). */
+const intField =
+  (min: number, max: number): FieldCheck =>
+  (v, name) =>
+    typeof v === 'number' && Number.isSafeInteger(v) && v >= min && v <= max ? null : `${name} : entier de ${min} à ${max} attendu`
+/** Date AAAA-MM-JJ qui tombe un lundi (début de semaine). */
+const mondayField: FieldCheck = (v, name) => {
+  const e = dateField(v, name)
+  if (e) return e
+  return new Date(`${v as string}T00:00:00.000Z`).getUTCDay() === 1 ? null : `${name} : un lundi attendu`
+}
 /** Nombre borné à une décimale (vérification des thermomètres). */
 const decimalField =
   (min: number, max: number, unit: string): FieldCheck =>
@@ -477,6 +499,8 @@ type SchemaType =
   | 'oil_check'
   | 'oil_change'
   | 'thermometer_check'
+  | 'service_day'
+  | 'week_review'
   | 'alert_ack'
 
 const SCHEMAS: Record<SchemaType, Record<string, FieldSpec>> = {
@@ -582,6 +606,18 @@ const SCHEMAS: Record<SchemaType, Record<string, FieldSpec>> = {
     tolerance_c: { check: decimalField(LIMITS.thermometerToleranceMinC, LIMITS.thermometerToleranceMaxC, '°C') },
     in_range: { check: boolField },
     comment: { check: str({ max: LIMITS.thermometerCommentMax }), optional: true },
+  },
+  service_day: {
+    service_date: { check: dateField },
+    location: { check: str({ max: LIMITS.serviceLocationMax, nonEmpty: true }) },
+    dishes: { check: arrayOf(str({ max: LIMITS.serviceDishMax, nonEmpty: true }), { min: 0, max: LIMITS.serviceDishesMax }) },
+    covers: { check: intField(0, LIMITS.serviceCoversMax), optional: true },
+    comment: { check: str({ max: LIMITS.serviceCommentMax }), optional: true },
+  },
+  week_review: {
+    week_start: { check: mondayField },
+    issues: { check: intField(0, LIMITS.weekReviewIssuesMax) },
+    comment: { check: str({ max: LIMITS.weekReviewCommentMax }), optional: true },
   },
   alert_ack: {
     alert_id: { check: uuidField },

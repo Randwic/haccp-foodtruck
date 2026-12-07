@@ -90,6 +90,7 @@ export async function processPull(since: Date | null, repo: PullRepo, now: Date)
       sensor_silent_minutes: settings.sensor_silent_minutes ?? DEFAULT_ALERT_SETTINGS.sensor_silent_minutes,
       alert_repeat_minutes: settings.alert_repeat_minutes ?? DEFAULT_ALERT_SETTINGS.alert_repeat_minutes,
       opening_date: settings.opening_date ?? null,
+      service_assistant: settings.service_assistant ?? true,
     },
     suppliers: suppliers
       .filter((s) => s.active)

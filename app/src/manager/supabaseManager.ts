@@ -4,7 +4,7 @@ import { publicKeyHeaders } from '../core/supabaseKey.ts'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { DeviceEnrollResponse, Equipment, Threshold } from '../../../shared/types.ts'
 import { DOCUMENT_BUCKET, PHOTO_BUCKET, type Checklist, type CleaningTask, type DocumentRef, type IntegrityReport, type Product, type Recipe, type Supplier } from '../../../shared/payloads.ts'
-import { ManagerError, MESSAGES, type ManagedDevice, type ManagedStaff, type ManagerApi, type ManagerSettings, type RegistryRecord, type StaffAuditEntry } from './api.ts'
+import { ManagerError, MESSAGES, type ManagedDevice, type ManagedStaff, type ManagerApi, type ManagerSettings, type PublishedAllergenBoard, type RegistryRecord, type StaffAuditEntry } from './api.ts'
 import {
   documentFileError,
   documentMime,
@@ -302,10 +302,11 @@ export function createSupabaseManagerApi(opts: SupabaseManagerOptions): ManagerA
           thermometer_tolerance_c?: number | string | null
           thermometer_check_days?: number | null
           opening_date?: string | null
+          service_assistant?: boolean | null
         }>(
           sb
             .from('settings')
-            .select('auto_lock_minutes, daily_check_times, missed_slot_carry_over, thaw_dlc_days, oil_polar_max, oil_polar_warn, thermometer_tolerance_c, thermometer_check_days, opening_date')
+            .select('auto_lock_minutes, daily_check_times, missed_slot_carry_over, thaw_dlc_days, oil_polar_max, oil_polar_warn, thermometer_tolerance_c, thermometer_check_days, opening_date, service_assistant')
             .eq('id', 1)
             .single(),
         ),
@@ -324,6 +325,7 @@ export function createSupabaseManagerApi(opts: SupabaseManagerOptions): ManagerA
         thermometer_tolerance_c: s.thermometer_tolerance_c === null || s.thermometer_tolerance_c === undefined ? 1 : Number(s.thermometer_tolerance_c),
         thermometer_check_days: s.thermometer_check_days ?? 30,
         opening_date: s.opening_date ?? null,
+        service_assistant: s.service_assistant ?? true,
       }
     },
     async saveSettings(patch) {
@@ -356,6 +358,7 @@ export function createSupabaseManagerApi(opts: SupabaseManagerOptions): ManagerA
         if (e) throw new ManagerError('validation', e, 400)
         settingsPatch.opening_date = patch.opening_date
       }
+      if (patch.service_assistant !== undefined) settingsPatch.service_assistant = patch.service_assistant
       if (Object.keys(settingsPatch).length > 0) {
         await run(sb.from('settings').update(settingsPatch).eq('id', 1).select('id').single())
       }
@@ -526,6 +529,20 @@ export function createSupabaseManagerApi(opts: SupabaseManagerOptions): ManagerA
     },
 
     // ───── Lot 7 : mode Contrôle ─────
+    async getAllergenBoard() {
+      const rows = await run<PublishedAllergenBoard[]>(sb.from('allergen_board').select('data, published_at').eq('id', 1).limit(1))
+      return rows[0] ?? null
+    },
+    async publishAllergenBoard(data) {
+      const { data: u } = await sb.auth.getUser()
+      return run<PublishedAllergenBoard>(
+        sb
+          .from('allergen_board')
+          .upsert({ id: 1, data, published_at: new Date().toISOString(), published_by: u.user?.id ?? null })
+          .select('data, published_at')
+          .single(),
+      )
+    },
     async listRegistry({ from, to, types }) {
       const out = new Map<string, RegistryRecord>()
       // Lecture paginée par (device_time, id) croissants : pas de doublon ni d'oubli entre deux pages.

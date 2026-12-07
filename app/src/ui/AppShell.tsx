@@ -198,6 +198,7 @@ export function AppShell() {
           <AllergenTableScreen
             onBack={() => setView(allergensFrom === 'management' && staff.role !== 'manager' ? 'today' : allergensFrom)}
             backLabel={allergensFrom === 'labels' ? 'Étiquettes' : allergensFrom === 'management' ? 'Gestion' : 'Accueil'}
+            canPublish={staff.role === 'manager'}
           />
         ) : view === 'documents' && staff.role === 'manager' ? (
           <DocumentsScreen onBack={goHome} />

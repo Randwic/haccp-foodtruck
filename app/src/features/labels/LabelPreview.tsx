@@ -112,8 +112,8 @@ export function LabelPrintSheet({ layout, copies, heightMm }: { layout: LabelLay
 }
 
 /** Lance l'impression directe de la vue `#label-print-root` (ou `#a4-print-root`). */
-export function printSheet(kind: 'labels' | 'a4' = 'labels'): void {
-  const cls = kind === 'labels' ? 'printing-labels' : 'printing-a4'
+export function printSheet(kind: 'labels' | 'a4' | 'qr' = 'labels'): void {
+  const cls = kind === 'labels' ? 'printing-labels' : kind === 'qr' ? 'printing-qr' : 'printing-a4'
   document.body.classList.add(cls)
   const done = () => {
     document.body.classList.remove(cls)

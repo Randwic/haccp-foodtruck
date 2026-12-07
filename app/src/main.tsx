@@ -47,13 +47,17 @@ import { menuAllergenTable } from './features/labels/allergenTable.ts'
 function createDemoCore(): FakeCore {
   const params = new URLSearchParams(location.search)
   const demo = params.get('demo')
+  // ?demo=complet : lien court pour essayer toute l'app (déjà déverrouillée, toutes les données de démo).
+  const complet = demo === 'complet'
+  const SEED_KEYS = ['releves', 'procedes', 'receptions', 'etiquettes', 'nettoyage', 'huiles', 'pertes', 'thermometres', 'journal']
+  const pick = (k: string) => (complet && SEED_KEYS.includes(k) ? 'demo' : params.get(k))
   const sync = params.get('sync')
-  const releves = params.get('releves')
-  const procedes = params.get('procedes')
-  const receptions = params.get('receptions')
-  const etiquettes = params.get('etiquettes') === 'demo'
-  const huiles = params.get('huiles')
-  const thermometres = params.get('thermometres')
+  const releves = pick('releves')
+  const procedes = pick('procedes')
+  const receptions = pick('receptions')
+  const etiquettes = pick('etiquettes') === 'demo'
+  const huiles = pick('huiles')
+  const thermometres = pick('thermometres')
   const now = new Date()
   const rc = receptions === 'demo' || receptions === 'alerte' ? demoReceptions(now, receptions) : null
   const seeds = [
@@ -62,11 +66,11 @@ function createDemoCore(): FakeCore {
     ...(procedes === 'alerte' ? demoProcessAlerts(now) : []),
     ...(rc?.records ?? []),
     ...(etiquettes ? demoLabels(now) : []),
-    ...(params.get('nettoyage') === 'demo' ? demoCleaningRecords(now) : []),
+    ...(pick('nettoyage') === 'demo' ? demoCleaningRecords(now) : []),
     ...(huiles === 'demo' || huiles === 'alerte' ? demoOilRecords(now, huiles) : []),
-    ...(params.get('pertes') === 'demo' ? demoWasteRecords(now) : []),
+    ...(pick('pertes') === 'demo' ? demoWasteRecords(now) : []),
     ...(thermometres === 'demo' || thermometres === 'alerte' ? demoThermometerRecords(now, thermometres) : []),
-    ...(params.get('journal') === 'demo' ? demoServiceRecords(now) : []),
+    ...(pick('journal') === 'demo' ? demoServiceRecords(now) : []),
   ].sort((a, b) => a.device_time.localeCompare(b.device_time))
   const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString()
   const syncPresets = {
@@ -77,8 +81,8 @@ function createDemoCore(): FakeCore {
     offline: { online: false, pending_count: 1, oldest_pending_at: hoursAgo(0.2) },
   } as const
   return createFakeCore({
-    enrolled: demo === 'enrolled' || demo === 'unlocked',
-    unlockedStaffId: demo === 'unlocked' ? 'staff-gerant' : undefined,
+    enrolled: demo === 'enrolled' || demo === 'unlocked' || complet,
+    unlockedStaffId: demo === 'unlocked' || complet ? 'staff-gerant' : undefined,
     sync: sync && sync in syncPresets ? syncPresets[sync as keyof typeof syncPresets] : undefined,
     autoSyncDelayMs: sync ? null : 1200,
     noStaffUntilSync: params.get('staff') === 'empty',
@@ -107,6 +111,14 @@ function TrialBanner() {
   return (
     <div role="status" className="sticky top-0 z-50 border-b border-warn/35 bg-warn-soft px-4 py-2 text-center text-[13px] font-semibold text-warn">
       MODE ESSAI — rien n'est enregistré sur votre vrai serveur. Recharger la page = tout recommencer.
+    </div>
+  )
+}
+
+function DemoBanner() {
+  return (
+    <div role="status" className="sticky top-0 z-50 border-b border-warn/35 bg-warn-soft px-4 py-2 text-center text-[13px] font-semibold text-warn">
+      MODE DÉMO — fausses données, rien n'est enregistré sur votre vrai serveur. Recharger la page = tout recommencer.
     </div>
   )
 }
@@ -200,6 +212,7 @@ if (isPublicAllergenPath(location.pathname)) {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       {new URLSearchParams(location.search).has('essai') && <TrialBanner />}
+      {new URLSearchParams(location.search).get('demo') === 'complet' && <DemoBanner />}
       <App core={core} manager={manager} recovery={recovery} />
     </StrictMode>,
   )

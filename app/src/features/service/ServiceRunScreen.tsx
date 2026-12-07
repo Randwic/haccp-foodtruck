@@ -103,6 +103,7 @@ export function ServiceRunScreen({ mode, onBack, onOpen }: { mode: ServiceMode; 
               <Notice tone="info">Astuce : créez une checklist « Fermeture » dans Gestion › Checklists pour ajouter vos propres points (gaz coupé, frigos branchés pour la route…).</Notice>
             </div>
           )}
+          <p className="mt-6 text-[15px] text-fg-subtle">Pour ne plus afficher ces boutons sur l’accueil : Gestion › Réglages › Aides sur l’accueil.</p>
         </>
       )}
     </main>

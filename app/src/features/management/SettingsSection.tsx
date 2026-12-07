@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { errorText } from '../../manager/api.ts'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { errorText, type ManagerSettings } from '../../manager/api.ts'
 import { oilSettingsError, openingDateError, thermometerSettingsError } from '../../manager/helpers.ts'
 import { useManager } from '../../manager/ManagerContext.tsx'
 import { formatNumber } from '../../ui/numberPad.ts'
@@ -39,6 +39,24 @@ function defaultOpeningDate(): string {
   return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-01`
 }
 
+/** Bloc de réglages : un titre clair, une phrase d'explication facultative. */
+function SettingsGroup({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  return (
+    <fieldset className="space-y-6 rounded-2xl border border-line bg-surface p-5 shadow-card sm:p-6">
+      <legend className="sr-only">{title}</legend>
+      <div aria-hidden="true">
+        <h3 className="text-[19px] font-bold text-fg">{title}</h3>
+        {hint && <p className="mt-1 text-[15px] text-fg-muted">{hint}</p>}
+      </div>
+      {children}
+    </fieldset>
+  )
+}
+
+function snapshotOf(s: ManagerSettings): string {
+  return JSON.stringify([s.establishment_name.trim(), s.auto_lock_minutes, [...s.daily_check_times].sort(), s.missed_slot_carry_over, s.service_assistant ?? true, s.thaw_dlc_days, s.oil_polar_max, s.oil_polar_warn, s.thermometer_tolerance_c, s.thermometer_check_days, s.opening_date ?? null])
+}
+
 export function SettingsSection({ onSignedOut }: { onSignedOut: () => void }) {
   const manager = useManager()
   const { run } = useManagement()
@@ -61,6 +79,10 @@ export function SettingsSection({ onSignedOut }: { onSignedOut: () => void }) {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [confirmSignOut, setConfirmSignOut] = useState(false)
+  /** Valeurs enregistrées sur le serveur (pour signaler les modifications pas encore enregistrées). */
+  const [saved, setSaved] = useState('')
+  const snapshot = JSON.stringify([name.trim(), minutes, [...times].sort(), carryOver, assistant, dlcDays, oilMax, oilWarn, thermoTol, thermoDays, openingDate])
+  const dirty = loaded && saved !== '' && snapshot !== saved
 
   useEffect(() => {
     let alive = true
@@ -78,6 +100,7 @@ export function SettingsSection({ onSignedOut }: { onSignedOut: () => void }) {
         setThermoTol(s.thermometer_tolerance_c)
         setThermoDays(s.thermometer_check_days)
         setOpeningDate(s.opening_date ?? null)
+        setSaved(snapshotOf(s))
         setLoaded(true)
       },
       (e) => alive && setLoadError(errorText(e)),
@@ -130,6 +153,7 @@ export function SettingsSection({ onSignedOut }: { onSignedOut: () => void }) {
       setThermoTol(s.thermometer_tolerance_c)
       setThermoDays(s.thermometer_check_days)
       setOpeningDate(s.opening_date ?? null)
+      setSaved(snapshotOf(s))
     } catch (err) {
       setError(errorText(err))
     } finally {
@@ -161,7 +185,36 @@ export function SettingsSection({ onSignedOut }: { onSignedOut: () => void }) {
       <h2 id="settings-title" className="sr-only">
         Réglages
       </h2>
-      <form onSubmit={submit} noValidate className="space-y-8 rounded-2xl border border-line bg-surface p-5 shadow-card sm:p-6">
+      <form onSubmit={submit} noValidate className="space-y-5">
+        <SettingsGroup title="Aides sur l’accueil" hint="Activez ou désactivez ce qui s’affiche sur l’écran Aujourd’hui.">
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p id="assistant-label" className="mb-1.5 text-[15px] font-semibold text-fg">
+              « Je commence / Je termine mon service »
+            </p>
+            <p id="assistant-hint" className="text-[15px] text-fg-muted">
+              {assistant
+                ? 'Activé : deux boutons sur l’accueil donnent la liste de ce qu’il y a à faire en arrivant et avant de partir, avec une case par point.'
+                : 'Désactivé : les boutons ne sont plus affichés sur l’accueil.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={assistant}
+            aria-labelledby="assistant-label"
+            aria-describedby="assistant-hint"
+            onClick={() => setAssistant((v) => !v)}
+            className={`relative mt-1 h-10 w-[4.25rem] shrink-0 rounded-full border transition-colors ${assistant ? 'border-accent bg-accent' : 'border-line-strong bg-sunken'}`}
+          >
+            <span
+              aria-hidden="true"
+              className={`absolute top-1 left-1 h-[1.875rem] w-[1.875rem] rounded-full shadow-card transition-transform ${assistant ? 'translate-x-7 bg-on-accent' : 'bg-fg-subtle'}`}
+            />
+          </button>
+        </div>
+        </SettingsGroup>
+        <SettingsGroup title="Mon food truck">
         <TextField label="Nom de l’établissement" hint="Affiché en haut de l’écran et sur les registres." value={name} onChange={(v) => { setName(v); setNameError(undefined) }} error={nameError} autoCapitalize="words" />
         <div>
           <div className="flex items-start justify-between gap-4">
@@ -208,6 +261,8 @@ export function SettingsSection({ onSignedOut }: { onSignedOut: () => void }) {
             </label>
           )}
         </div>
+        </SettingsGroup>
+        <SettingsGroup title="Relevés de températures">
         <div>
           <p id="check-times-label" className="mb-1.5 text-[15px] font-semibold text-fg">
             Heures des relevés de températures
@@ -291,32 +346,8 @@ export function SettingsSection({ onSignedOut }: { onSignedOut: () => void }) {
             />
           </button>
         </div>
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <p id="assistant-label" className="mb-1.5 text-[15px] font-semibold text-fg">
-              « Je commence / Je termine mon service »
-            </p>
-            <p id="assistant-hint" className="text-[15px] text-fg-muted">
-              {assistant
-                ? 'Activé : deux boutons sur l’accueil donnent la liste de ce qu’il y a à faire en arrivant et avant de partir, avec une case par point.'
-                : 'Désactivé : les boutons ne sont plus affichés sur l’accueil.'}
-            </p>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={assistant}
-            aria-labelledby="assistant-label"
-            aria-describedby="assistant-hint"
-            onClick={() => setAssistant((v) => !v)}
-            className={`relative mt-1 h-10 w-[4.25rem] shrink-0 rounded-full border transition-colors ${assistant ? 'border-accent bg-accent' : 'border-line-strong bg-sunken'}`}
-          >
-            <span
-              aria-hidden="true"
-              className={`absolute top-1 left-1 h-[1.875rem] w-[1.875rem] rounded-full shadow-card transition-transform ${assistant ? 'translate-x-7 bg-on-accent' : 'bg-fg-subtle'}`}
-            />
-          </button>
-        </div>
+        </SettingsGroup>
+        <SettingsGroup title="Décongélation">
         <div>
           <p id="dlc-label" className="mb-1.5 text-[15px] font-semibold text-fg">
             DLC après décongélation (jours)
@@ -337,6 +368,8 @@ export function SettingsSection({ onSignedOut }: { onSignedOut: () => void }) {
             Entre {MIN_DLC_DAYS} et {MAX_DLC_DAYS} jours.
           </p>
         </div>
+        </SettingsGroup>
+        <SettingsGroup title="Friteuses">
         <div>
           <p id="oil-label" className="mb-1.5 text-[15px] font-semibold text-fg">
             Huiles de friture : composés polaires
@@ -388,6 +421,8 @@ export function SettingsSection({ onSignedOut }: { onSignedOut: () => void }) {
             </div>
           )}
         </div>
+        </SettingsGroup>
+        <SettingsGroup title="Thermomètres">
         <div>
           <p id="thermo-label" className="mb-1.5 text-[15px] font-semibold text-fg">
             Vérification des thermomètres
@@ -434,6 +469,8 @@ export function SettingsSection({ onSignedOut }: { onSignedOut: () => void }) {
             </div>
           </div>
         </div>
+        </SettingsGroup>
+        <SettingsGroup title="Sécurité">
         <div>
           <p id="lock-label" className="mb-1.5 text-[15px] font-semibold text-fg">
             Verrouillage automatique
@@ -454,10 +491,14 @@ export function SettingsSection({ onSignedOut }: { onSignedOut: () => void }) {
             Entre {MIN_LOCK} et {MAX_LOCK} minutes.
           </p>
         </div>
+        </SettingsGroup>
         {error && <Notice>{error}</Notice>}
-        <Button type="submit" size="lg" disabled={busy}>
-          {busy ? 'Enregistrement…' : 'Enregistrer les réglages'}
-        </Button>
+        <div className={`sticky bottom-0 z-10 -mx-4 border-t px-4 py-3 sm:mx-0 sm:rounded-2xl sm:border ${dirty ? 'border-accent/40 bg-elevated shadow-card' : 'border-transparent'}`}>
+          {dirty && <p className="mb-2 text-[15px] font-semibold text-accent">Modifications pas encore enregistrées</p>}
+          <Button type="submit" size="lg" disabled={busy} className="w-full sm:w-auto">
+            {busy ? 'Enregistrement…' : 'Enregistrer les réglages'}
+          </Button>
+        </div>
       </form>
 
       <div className="mt-6 rounded-2xl border border-line bg-surface p-5 shadow-card sm:p-6">

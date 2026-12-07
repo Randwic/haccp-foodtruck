@@ -174,7 +174,7 @@ describe('Gestion › Réglages : seuils huile', () => {
     const core = createFakeCore({ enrolled: true, unlockedStaffId: 'staff-gerant', autoSyncDelayMs: null })
     renderWithCore(core, undefined, manager)
     fireEvent.click(await screen.findByRole('button', { name: /^Gestion/ }))
-    fireEvent.click(await screen.findByRole('tab', { name: 'Réglages' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Réglages' }))
     await screen.findByLabelText('Limite : 25 %')
     for (let i = 0; i < 10; i++) press('Diminuer la limite') // 25 → 20
     expect(screen.getByLabelText('Limite : 20 %')).toBeInTheDocument()

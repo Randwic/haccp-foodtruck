@@ -468,7 +468,7 @@ describe('tableau des allergènes', () => {
 describe('Gestion › Produits et Recettes', () => {
   async function openTab(tab: string) {
     fireEvent.click(await screen.findByRole('button', { name: /^Gestion/ }))
-    fireEvent.click(await screen.findByRole('tab', { name: tab }))
+    fireEvent.click(await screen.findByRole('button', { name: tab }))
   }
 
   it('ajouter un produit (allergènes cochés, durées en jours / heures), désactiver', async () => {

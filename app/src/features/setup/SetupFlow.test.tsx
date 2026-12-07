@@ -60,6 +60,7 @@ describe('Premier lancement – création du compte gérant', () => {
     await unlockAs('Lucie Martin', '246810')
     fireEvent.click(await screen.findByRole('button', { name: /Gestion/ }, { timeout: 5000 }))
     expect(await screen.findByRole('heading', { name: 'Gestion' })).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Équipements' }))
     expect(await screen.findByText(/Aucun équipement en service/)).toBeInTheDocument()
   }, 20_000)
 

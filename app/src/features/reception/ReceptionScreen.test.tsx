@@ -348,7 +348,7 @@ describe('Gestion › Fournisseurs', () => {
     const core = createFakeCore({ enrolled: true, unlockedStaffId: 'staff-gerant', autoSyncDelayMs: null })
     renderWithCore(core, undefined, manager)
     fireEvent.click(await screen.findByRole('button', { name: /^Gestion/ }))
-    fireEvent.click(await screen.findByRole('tab', { name: 'Fournisseurs' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Fournisseurs' }))
     await screen.findByText('Boucherie Martin')
     press('Ajouter un fournisseur')
     const dialog = await screen.findByRole('dialog')

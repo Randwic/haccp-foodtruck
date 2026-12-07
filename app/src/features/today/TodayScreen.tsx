@@ -43,6 +43,10 @@ import { IconChecklist, IconWaste } from '../../ui/icons.tsx'
 import { useDocumentReminders, type DocumentReminders } from '../documents/useDocumentReminders.ts'
 import { AlertsPanel } from '../alerts/AlertsPanel.tsx'
 import { useOpeningPause, type OpeningPause } from './useOpeningPause.ts'
+import { IconJournal, IconLocation, IconServiceEnd, IconServiceStart } from '../../ui/icons.tsx'
+import { serviceDayOf } from '../service/model.ts'
+import { useServiceData } from '../service/useServiceData.ts'
+import { localDayKey } from '../temperatures/schedule.ts'
 
 const ICON = 22
 
@@ -302,10 +306,15 @@ export interface TodayScreenProps {
   onOpenWaste?: () => void
   /** Documents & PMS (gérant). Sans gestionnaire : tuile grisée « réservé au gérant ». */
   onOpenDocuments?: () => void
+  /** Journal du service (lieu, plats servis). */
+  onOpenJournal?: () => void
+  /** « Je commence / Je termine mon service » (réglage service_assistant). Absent : boutons masqués. */
+  onStartService?: () => void
+  onEndService?: () => void
 }
 
 /** Accueil « Aujourd'hui » : alertes, modules HACCP puis outils. */
-export function TodayScreen({ onOpenSystemTest, onOpenHelp, onOpenManagement, onOpenTemperatures, onOpenReception, onOpenProcess, onOpenLabels, onOpenAllergens, onOpenCleaning, onOpenOil, onOpenThermometer, onOpenWaste, onOpenDocuments }: TodayScreenProps) {
+export function TodayScreen({ onOpenSystemTest, onOpenHelp, onOpenManagement, onOpenTemperatures, onOpenReception, onOpenProcess, onOpenLabels, onOpenAllergens, onOpenCleaning, onOpenOil, onOpenThermometer, onOpenWaste, onOpenDocuments, onOpenJournal, onStartService, onEndService }: TodayScreenProps) {
   const documents = documentLines(useDocumentReminders(!!onOpenDocuments))
   const pause = useOpeningPause()
   const { status: cleaningStatus } = useCleaningStatus(60_000)
@@ -329,6 +338,13 @@ export function TodayScreen({ onOpenSystemTest, onOpenHelp, onOpenManagement, on
       : [weekWastes > 0
           ? { tone: 'muted', icon: <IconWaste size={17} className="shrink-0" />, text: `${plural(weekWastes, 'produit jeté', 'produits jetés')} en 7 jours` }
           : { tone: 'ok', icon: <IconOk size={17} className="shrink-0" />, text: 'Aucun produit jeté en 7 jours' }]
+  const { data: serviceData } = useServiceData()
+  const journalToday = serviceData ? serviceDayOf(serviceData.days, localDayKey(receptionNow, serviceData.timeZone)) : null
+  const journal: StatusLine[] | null = serviceData
+    ? [journalToday
+        ? { tone: 'ok', icon: <IconOk size={17} className="shrink-0" />, text: `Aujourd’hui : ${journalToday.payload.location}` }
+        : { tone: 'muted', icon: <IconLocation size={17} className="shrink-0" />, text: 'Pas encore rempli aujourd’hui' }]
+    : null
   const reminders = pause ? [] : (cleaningStatus?.summary.checklists ?? [])
   const processMissing = processes ? processes.cooling.missingActions + processes.reheating.missingActions + processes.spot.missingActions : 0
 
@@ -344,6 +360,16 @@ export function TodayScreen({ onOpenSystemTest, onOpenHelp, onOpenManagement, on
             <span className="text-fg-muted">Vous pouvez faire des saisies d’essai. Pour changer la date : Gestion › Réglages.</span>
           </p>
         </div>
+      )}
+      {(onStartService || onEndService) && (
+        <section aria-label="Début et fin de service" className="mb-4 grid gap-3 sm:grid-cols-2">
+          {onStartService && (
+            <Tile layout="row" title="Je commence mon service" icon={<IconServiceStart size={ICON} />} description="Ce qu’il y a à faire en arrivant, case par case" onClick={onStartService} />
+          )}
+          {onEndService && (
+            <Tile layout="row" title="Je termine mon service" icon={<IconServiceEnd size={ICON} />} description="Fermeture, nettoyage, produits à jeter" onClick={onEndService} />
+          )}
+        </section>
       )}
       {pause === null && <AlertsPanel onOpenTemperatures={onOpenTemperatures} onOpenProcess={onOpenProcess} />}
 
@@ -439,6 +465,16 @@ export function TodayScreen({ onOpenSystemTest, onOpenHelp, onOpenManagement, on
               tone={tileTone(reception)}
               ariaLabel={ariaOf('Achats & réception', reception)}
               onClick={onOpenReception}
+            />
+          )}
+          {onOpenJournal && (
+            <Tile
+              title="Journal du service"
+              icon={<IconJournal size={ICON} />}
+              description="Lieu du jour, plats servis"
+              status={<StatusLines lines={journal} />}
+              ariaLabel={ariaOf('Journal du service', journal)}
+              onClick={onOpenJournal}
             />
           )}
           {onOpenLabels && (

@@ -18,6 +18,9 @@ import { OilScreen } from '../features/oil/OilScreen.tsx'
 import { ThermometerScreen } from '../features/thermometer/ThermometerScreen.tsx'
 import { WasteScreen } from '../features/reception/WasteScreen.tsx'
 import { HelpScreen } from '../features/help/HelpScreen.tsx'
+import { JournalScreen } from '../features/service/JournalScreen.tsx'
+import { ServiceRunScreen } from '../features/service/ServiceRunScreen.tsx'
+import type { StepTarget } from '../features/service/steps.ts'
 import { AppHeader } from './AppHeader.tsx'
 import { useCore } from './CoreContext.tsx'
 import { useAutoLock } from './hooks/useAutoLock.ts'
@@ -33,7 +36,7 @@ const SystemTestPanel = lazy(() => import('../features/system-test/SystemTestPan
 export const DEFAULT_AUTO_LOCK_MINUTES = 5
 
 type Boot = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; device: DeviceInfo | null }
-type View = 'today' | 'system_test' | 'management' | 'temperatures' | 'reception' | 'labels' | 'allergens' | 'cleaning' | 'oil' | 'thermometer' | 'waste' | 'documents' | 'recall' | 'help' | ProcessView
+type View = 'today' | 'system_test' | 'management' | 'temperatures' | 'reception' | 'labels' | 'allergens' | 'cleaning' | 'oil' | 'thermometer' | 'waste' | 'documents' | 'recall' | 'help' | 'journal' | 'service_start' | 'service_end' | ProcessView
 
 /** Enchaînement des écrans : première configuration → verrouillage (PIN) → accueil / Gestion. */
 export function AppShell() {
@@ -48,6 +51,22 @@ export function AppShell() {
   const [checklistToOpen, setChecklistToOpen] = useState<string | undefined>(undefined)
   // Tableau des allergènes : ouvert depuis l'accueil, les étiquettes ou la gestion (retour au même endroit).
   const [allergensFrom, setAllergensFrom] = useState<'today' | 'labels' | 'management'>('today')
+  // Écran ouvert depuis « Je commence / termine mon service » : le retour y ramène.
+  const [returnTo, setReturnTo] = useState<'today' | 'service_start' | 'service_end'>('today')
+  const goHome = () => {
+    setView(returnTo)
+    setReturnTo('today')
+  }
+  const openStep = (from: 'service_start' | 'service_end', t: StepTarget) => {
+    setReturnTo(from)
+    if (t.screen === 'checklist') {
+      setChecklistToOpen(t.checklistId)
+      setView('cleaning')
+    } else if (t.screen === 'cleaning') {
+      setChecklistToOpen(undefined)
+      setView('cleaning')
+    } else setView(t.screen)
+  }
   const openAllergens = (from: 'today' | 'labels' | 'management') => {
     setAllergensFrom(from)
     setView('allergens')
@@ -75,7 +94,10 @@ export function AppShell() {
     setStaff(core.currentStaff())
     return core.onSessionChange((s) => {
       setStaff(s)
-      if (!s) setView('today')
+      if (!s) {
+        setView('today')
+        setReturnTo('today')
+      }
     })
   }, [core])
 
@@ -135,42 +157,55 @@ export function AppShell() {
         <DeadlineWatcher />
         {view === 'help' ? (
           <HelpScreen
-            onBack={() => setView('today')}
+            onBack={goHome}
             options={{ openingDate: settings?.opening_date, thermometerCheckDays: settings?.thermometer_check_days, thermometerToleranceC: settings?.thermometer_tolerance_c }}
           />
         ) : view === 'system_test' ? (
-          <SystemTestPanel onBack={() => setView('today')} timeZone={tz} />
+          <SystemTestPanel onBack={goHome} timeZone={tz} />
         ) : view === 'temperatures' ? (
-          <TemperaturesScreen onBack={() => setView('today')} />
+          <TemperaturesScreen onBack={goHome} />
         ) : view === 'cooling' || view === 'reheating' ? (
-          <TimedProcessScreen key={view} kind={view} onBack={() => setView('today')} />
+          <TimedProcessScreen key={view} kind={view} onBack={goHome} />
         ) : view === 'cooking' ? (
-          <CookingScreen onBack={() => setView('today')} />
+          <CookingScreen onBack={goHome} />
         ) : view === 'reception' ? (
-          <ReceptionScreen onBack={() => setView('today')} canAddSupplier={staff.role === 'manager'} onOpenRecall={staff.role === 'manager' ? () => setView('recall') : undefined} />
+          <ReceptionScreen onBack={goHome} canAddSupplier={staff.role === 'manager'} onOpenRecall={staff.role === 'manager' ? () => setView('recall') : undefined} />
         ) : view === 'thawing' ? (
-          <ThawingScreen onBack={() => setView('today')} />
+          <ThawingScreen onBack={goHome} />
         ) : view === 'cleaning' ? (
-          <CleaningScreen key={checklistToOpen ?? 'home'} onBack={() => setView('today')} openChecklistId={checklistToOpen} />
+          <CleaningScreen key={checklistToOpen ?? 'home'} onBack={goHome} openChecklistId={checklistToOpen} />
         ) : view === 'oil' ? (
-          <OilScreen onBack={() => setView('today')} />
+          <OilScreen onBack={goHome} />
         ) : view === 'thermometer' ? (
-          <ThermometerScreen onBack={() => setView('today')} />
+          <ThermometerScreen onBack={goHome} />
         ) : view === 'waste' ? (
-          <WasteScreen onBack={() => setView('today')} />
+          <WasteScreen onBack={goHome} />
+        ) : view === 'journal' ? (
+          <JournalScreen onBack={goHome} backLabel={returnTo === 'today' ? 'Accueil' : 'Liste du service'} onOpenTemperatures={() => setView('temperatures')} />
+        ) : view === 'service_start' || view === 'service_end' ? (
+          <ServiceRunScreen
+            key={view}
+            mode={view === 'service_start' ? 'start' : 'end'}
+            onBack={() => {
+              setReturnTo('today')
+              setView('today')
+            }}
+            onOpen={(t) => openStep(view, t)}
+          />
         ) : view === 'labels' ? (
-          <LabelsScreen onBack={() => setView('today')} onOpenAllergens={() => openAllergens('labels')} />
+          <LabelsScreen onBack={goHome} onOpenAllergens={() => openAllergens('labels')} />
         ) : view === 'allergens' ? (
           <AllergenTableScreen
             onBack={() => setView(allergensFrom === 'management' && staff.role !== 'manager' ? 'today' : allergensFrom)}
             backLabel={allergensFrom === 'labels' ? 'Étiquettes' : allergensFrom === 'management' ? 'Gestion' : 'Accueil'}
+            canPublish={staff.role === 'manager'}
           />
         ) : view === 'documents' && staff.role === 'manager' ? (
-          <DocumentsScreen onBack={() => setView('today')} />
+          <DocumentsScreen onBack={goHome} />
         ) : view === 'recall' && staff.role === 'manager' ? (
-          <DocumentsScreen onBack={() => setView('today')} initialTab="recall" />
+          <DocumentsScreen onBack={goHome} initialTab="recall" />
         ) : view === 'management' && staff.role === 'manager' ? (
-          <ManagementScreen onBack={() => setView('today')} meId={staff.id} onOpenAllergens={() => openAllergens('management')} />
+          <ManagementScreen onBack={goHome} meId={staff.id} onOpenAllergens={() => openAllergens('management')} />
         ) : (
           <TodayScreen
             onOpenSystemTest={() => setView('system_test')}
@@ -185,6 +220,9 @@ export function AppShell() {
             onOpenOil={() => setView('oil')}
             onOpenThermometer={() => setView('thermometer')}
             onOpenWaste={() => setView('waste')}
+            onOpenJournal={() => setView('journal')}
+            onStartService={settings?.service_assistant === false ? undefined : () => setView('service_start')}
+            onEndService={settings?.service_assistant === false ? undefined : () => setView('service_end')}
             onOpenAllergens={() => openAllergens('today')}
             onOpenProcess={setView}
             onOpenManagement={staff.role === 'manager' ? () => setView('management') : undefined}

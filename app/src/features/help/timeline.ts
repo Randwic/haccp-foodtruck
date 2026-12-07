@@ -46,15 +46,18 @@ export function helpTimeline(o: HelpOptions = {}): HelpPeriod[] {
         { when: 'Une fois', what: 'Ranger la déclaration DDPP, l’attestation de formation hygiène et les contrats d’entretien', where: 'Documents & PMS › Documents (gérant)' },
         { when: 'Une fois', what: 'Faire et enregistrer le Plan de Maîtrise Sanitaire (PMS)', where: 'Documents & PMS › Plan (PMS) (gérant)' },
         { when: 'Quand vous voulez', what: 'S’entraîner sur chaque écran. Une saisie faite pour essayer se marque ensuite « saisie de test »', where: 'Documents & PMS › Mode Contrôle (gérant)' },
+        { when: 'Une fois', what: 'Publier le tableau des allergènes puis imprimer le QR code à poser sur le comptoir (le client le lit sur son téléphone)', where: 'Tableau des allergènes › QR code pour les clients (gérant)' },
         { when: 'Le jour J', what: 'Vérifier la date d’ouverture (ou décocher « Pas encore ouvert »), puis activer les notifications', where: 'Gestion › Réglages, puis Aujourd’hui › Alertes' },
       ],
     },
     {
       id: 'day',
       title: 'Chaque jour de service (jeudi à samedi)',
-      intro: 'Prépa de 16 h à 18 h 30, service de 18 h 30 à 21 h. Pas besoin de tout retenir : faites ce que l’écran « Aujourd’hui » montre en orange ou en rouge, jusqu’à ce que tout soit vert.',
+      intro: 'Prépa de 16 h à 18 h 30, service de 18 h 30 à 21 h. Pas besoin de tout retenir : touchez « Je commence mon service » en arrivant et « Je termine mon service » avant de partir, chaque case se coche toute seule. L’écran « Aujourd’hui » montre le reste en orange ou en rouge, jusqu’à ce que tout soit vert.',
       steps: [
         { when: '16 h, en arrivant', what: 'Ouvrir l’application, toucher son nom et taper son code. Si « Nouvelle version disponible » s’affiche, toucher Mettre à jour', where: 'Écran de verrouillage' },
+        { when: '16 h', what: 'Toucher « Je commence mon service » et suivre la liste', where: 'Aujourd’hui' },
+        { when: '16 h', what: 'Remplir le journal du jour : lieu du service et plats servis (la carte est déjà cochée, ajouter le plat du mois)', where: 'Journal du service' },
         { when: '16 h', what: 'Lire les alertes et toucher « Vu » sur chacune après avoir réglé le problème', where: 'Aujourd’hui › Alertes' },
         { when: '16 h 30', what: 'Relever les 3 températures (frigo inox, desserte, congélateur)', where: 'Températures' },
         { when: 'Prépa', what: 'Étiqueter chaque produit ouvert. Un produit acheté se choisit dans « Produits reçus aux Achats » : le lot et la DLC sont repris tout seuls', where: 'Étiquettes DLC › Ouverture d’un produit' },
@@ -67,6 +70,7 @@ export function helpTimeline(o: HelpOptions = {}): HelpPeriod[] {
         { when: '21 h', what: 'Relever de nouveau les 3 températures', where: 'Températures' },
         { when: 'Après le service', what: 'Cocher le nettoyage fait (plancha, friteuses, machine à sceller, plan de travail, sonde, vaisselle)', where: 'Nettoyage' },
         { when: 'Après le service', what: 'Faire la checklist Fermeture (restes du bain-marie jetés)', where: 'Nettoyage › Checklists' },
+        { when: 'Avant de partir', what: 'Toucher « Je termine mon service » et finir la liste', where: 'Aujourd’hui' },
         { when: 'Avant de partir', what: 'Vérifier que la pastille en haut dit « Tout est synchronisé »', where: 'En haut de l’écran' },
       ],
     },
@@ -85,6 +89,7 @@ export function helpTimeline(o: HelpOptions = {}): HelpPeriod[] {
         { when: '1 fois', what: 'Faire la checklist Contrôle nuisibles', where: 'Nettoyage › Checklists' },
         { when: '1 fois', what: 'Nettoyer les frigos et la desserte', where: 'Nettoyage' },
         { when: 'Samedi soir', what: 'Jeter les sauces maison froides restantes', where: 'Checklist Fermeture' },
+        { when: 'Lundi', what: 'Relire la semaine (écarts, actions correctives) puis la marquer « relue »', where: 'Documents & PMS › Bilan du mois (gérant)' },
       ],
     },
     {
@@ -92,6 +97,7 @@ export function helpTimeline(o: HelpOptions = {}): HelpPeriod[] {
       title: days === 30 ? 'Chaque mois' : `Tous les ${days} jours`,
       steps: [
         { when: `Tous les ${days} jours`, what: `Vérifier chaque thermomètre (eau glacée à 0 °C, eau bouillante ou thermomètre de référence). Écart admis : ${fmtC(tol)}. Sinon, le régler ou le remplacer`, where: 'Thermomètres' },
+        { when: 'Début du mois', what: 'Lire le bilan du mois passé : relevés oubliés, écarts, produits jetés', where: 'Documents & PMS › Bilan du mois (gérant)' },
         { when: 'Chaque mois', what: 'Regarder les documents qui arrivent à échéance (prévenu 30 jours avant)', where: 'Documents & PMS › Documents (gérant)' },
       ],
     },
@@ -104,7 +110,8 @@ export function helpTimeline(o: HelpOptions = {}): HelpPeriod[] {
         { when: 'Erreur de saisie', what: 'Corriger : l’ancienne valeur reste visible, barrée', where: 'Historique de l’écran › Corriger' },
         { when: 'Rappel produit', what: 'Chercher le lot, retirer le produit, noter le retrait', where: 'Documents & PMS › Rappel produit (gérant)' },
         { when: 'Contrôle sanitaire', what: 'Choisir la période, Vérifier, puis Préparer le dossier PDF', where: 'Documents & PMS › Mode Contrôle (gérant)' },
-        { when: 'Recette ou produit changé', what: 'Mettre à jour la fiche, puis refaire le PMS et le tableau des allergènes', where: 'Gestion, puis Documents & PMS' },
+        { when: 'Recette ou produit changé', what: 'Mettre à jour la fiche, puis refaire le PMS et publier de nouveau le tableau des allergènes (QR code)', where: 'Gestion, puis Documents & PMS et Tableau des allergènes' },
+        { when: 'Plat du mois', what: 'L’activer dans Gestion › Recettes (plat), puis publier le tableau des allergènes ; le désactiver à la fin du mois', where: 'Gestion › Recettes, puis Tableau des allergènes' },
       ],
     },
   ]

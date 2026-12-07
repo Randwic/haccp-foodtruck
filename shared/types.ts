@@ -13,6 +13,8 @@ export type RecordType =
   | 'oil_check'
   | 'oil_change'
   | 'thermometer_check'
+  | 'service_day'
+  | 'week_review'
   | 'reception'
   | 'label_printed'
   | 'waste'
@@ -152,4 +154,6 @@ export interface Settings {
   alert_repeat_minutes: number // rappel d'une alerte non prise en compte (défaut 15, 5..1440) — lot 6
   /** Jour d'ouverture « AAAA-MM-JJ » (heure locale) : avant, alertes et rappels en pause. null / absent = déjà ouvert. */
   opening_date?: string | null
+  /** Boutons « Je commence / Je termine mon service » sur l'accueil (défaut true). Absent = activé. */
+  service_assistant?: boolean
 }

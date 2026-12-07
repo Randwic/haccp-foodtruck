@@ -1,7 +1,7 @@
 // Seuils des procédés (refroidissement, remise en température, maintien au chaud, cuisson à cœur).
 // Source : seuil générique (equipment_id null) du check_type, sinon DEFAULT_PROCESS_THRESHOLDS
 // (shared/payloads.ts). Pour cooling / reheating, la durée maximale est dans `tolerance_minutes`.
-import { DEFAULT_PROCESS_THRESHOLDS, type Product } from '../../../../shared/payloads.ts'
+import { DEFAULT_PROCESS_THRESHOLDS, type Product, type Recipe } from '../../../../shared/payloads.ts'
 import type { RecordType, Threshold } from '../../../../shared/types.ts'
 import type { TemperatureThreshold } from '../../ui/temperature.ts'
 
@@ -112,4 +112,38 @@ export function ruleForBatch(rule: TimedRule, productName: string, products: rea
   const generic = rule.target.min_c ?? -Infinity
   if (!product || product.cook_min_c === null || product.cook_min_c <= generic) return { ...rule, product: null }
   return { ...rule, target: { min_c: product.cook_min_c, max_c: null }, product }
+}
+
+// ---------- Noms proposés dans les champs « Produit » des procédés ----------
+
+export type CatalogUse = 'cooling' | 'reheating' | 'hot_holding' | 'cooking_check' | 'thawing'
+
+/**
+ * Produits et recettes de Gestion proposés dans le champ « Produit » d'un procédé (liste complète + recherche) :
+ * - refroidissement, remise en température : préparations maison et produits à cuire (viandes…) ;
+ * - maintien au chaud, cuisson à cœur : plats de la carte, préparations maison et produits à cuire ;
+ * - décongélation : produits surgelés ou avec une durée après décongélation.
+ * Seulement les fiches actives (un plat du mois désactivé n'est plus proposé), triées, sans doublon.
+ */
+export function catalogNamesFor(use: CatalogUse, products: readonly Product[], recipes: readonly Pick<Recipe, 'name' | 'active' | 'kind'>[]): string[] {
+  const names: string[] = []
+  const activeProducts = products.filter((p) => p.active)
+  const activeRecipes = recipes.filter((r) => r.active)
+  if (use === 'thawing') {
+    for (const p of activeProducts) if (p.storage === 'freezer' || p.shelf_life_thawed_hours !== null) names.push(p.name)
+  } else {
+    if (use === 'hot_holding' || use === 'cooking_check') for (const r of activeRecipes) if (r.kind === 'menu_item') names.push(r.name)
+    for (const r of activeRecipes) if (r.kind === 'preparation') names.push(r.name)
+    for (const p of activeProducts) if (p.cook_min_c !== null) names.push(p.name)
+  }
+  const seen = new Set<string>()
+  return names
+    .map((n) => n.trim())
+    .filter((n) => {
+      const k = key(n)
+      if (!k || seen.has(k)) return false
+      seen.add(k)
+      return true
+    })
+    .sort((a, b) => a.localeCompare(b, 'fr'))
 }

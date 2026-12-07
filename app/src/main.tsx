@@ -11,12 +11,16 @@ import { demoReceptions } from './features/reception/demoData.ts'
 import { DEMO_MENU_PRODUCTS, DEMO_MENU_RECIPES, demoLabels } from './features/labels/demoData.ts'
 import { demoCleaningRecords, demoOilRecords, demoWasteRecords } from './features/cleaning/demoData.ts'
 import { demoDocuments } from './features/documents/demoData.ts'
+import { demoServiceRecords } from './features/service/demoData.ts'
 import { demoThermometerRecords } from './features/thermometer/demoData.ts'
 import { createCore, createHttpTransport, createMockTransport, notifyActivity } from './core/index.ts'
 import { registerLabelScanning } from './features/reception/scan/register.tsx'
 import { createMockManagerApi, createSupabaseManagerApi, withEstablishmentName, type ManagerApi } from './manager/index.ts'
 import { demoAlerts } from './features/alerts/demoData.ts'
 import { readRecoveryLink } from './manager/passwordReset.ts'
+import { PublicAllergenPage } from './features/labels/PublicAllergenPage.tsx'
+import { isPublicAllergenPath, toBoardData } from './features/labels/board.ts'
+import { menuAllergenTable } from './features/labels/allergenTable.ts'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // POINT DE BRANCHEMENT DU CORE ET DE L'ESPACE GÉRANT — le seul endroit à modifier.
@@ -62,6 +66,7 @@ function createDemoCore(): FakeCore {
     ...(huiles === 'demo' || huiles === 'alerte' ? demoOilRecords(now, huiles) : []),
     ...(params.get('pertes') === 'demo' ? demoWasteRecords(now) : []),
     ...(thermometres === 'demo' || thermometres === 'alerte' ? demoThermometerRecords(now, thermometres) : []),
+    ...(params.get('journal') === 'demo' ? demoServiceRecords(now) : []),
   ].sort((a, b) => a.device_time.localeCompare(b.device_time))
   const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString()
   const syncPresets = {
@@ -159,15 +164,43 @@ function createApp(): { core: CoreApi; manager: ManagerApi } {
   const named = withEstablishmentName(server, () => manager.simulate.state().establishment_name)
   return { core: createCore({ transport: named }), manager }
 }
-// À lire avant createApp() : le client Supabase efface le # du lien « mot de passe oublié » en l'ouvrant.
-const recovery = readRecoveryLink(location.hash)
-const { core, manager } = createApp()
-// Achats : lecture automatique de l'étiquette (lot, DLC/DDM) et scan du code-barres, sur l'appareil.
-registerLabelScanning()
+/**
+ * Page publique /allergenes (QR code du comptoir) : lecture du tableau publié, sans compte. Avec ?demo, le
+ * tableau du menu de démonstration (essais, captures d'écran).
+ */
+function publicAllergenLoader(): () => Promise<{ data: unknown } | null> {
+  if (new URLSearchParams(location.search).has('demo')) {
+    return async () => ({ data: toBoardData(menuAllergenTable(DEMO_MENU_RECIPES, DEMO_MENU_PRODUCTS).groups, 'Mis à jour le 07/12/2026', 'Space Diner (démo)') })
+  }
+  const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
+  const key = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY) as string | undefined
+  return async () => {
+    if (!url || !key) return null
+    const res = await fetch(`${url.replace(/\/+$/, '')}/rest/v1/allergen_board?id=eq.1&select=data,published_at`, { headers: { apikey: key, Accept: 'application/json' } })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const rows = (await res.json()) as { data: unknown }[]
+    return rows[0] ?? null
+  }
+}
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    {new URLSearchParams(location.search).has('essai') && <TrialBanner />}
-    <App core={core} manager={manager} recovery={recovery} />
-  </StrictMode>,
-)
+if (isPublicAllergenPath(location.pathname)) {
+  const load = publicAllergenLoader()
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <PublicAllergenPage load={load} />
+    </StrictMode>,
+  )
+} else {
+  // À lire avant createApp() : le client Supabase efface le # du lien « mot de passe oublié » en l'ouvrant.
+  const recovery = readRecoveryLink(location.hash)
+  const { core, manager } = createApp()
+  // Achats : lecture automatique de l'étiquette (lot, DLC/DDM) et scan du code-barres, sur l'appareil.
+  registerLabelScanning()
+
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      {new URLSearchParams(location.search).has('essai') && <TrialBanner />}
+      <App core={core} manager={manager} recovery={recovery} />
+    </StrictMode>,
+  )
+}

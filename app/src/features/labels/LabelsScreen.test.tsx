@@ -447,9 +447,9 @@ describe('tableau des allergènes', () => {
     const nova = within(phone).getByText('Supernova').closest('li')!
     expect(nova).toHaveTextContent('Présents : Gluten, Œufs, Poissons, Lait, Moutarde')
     expect(nova).toHaveTextContent('Peut en contenir : Céleri, Sulfites')
-    await waitFor(() => expect(screen.getByRole('button', { name: /^Imprimer/ })).toBeEnabled(), { timeout: 4000 })
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Imprimer.*A4/ })).toBeEnabled(), { timeout: 4000 })
     window.open = vi.fn(() => ({}) as Window)
-    press(/^Imprimer/)
+    press(/^Imprimer.*A4/)
     await waitFor(() => expect(window.open).toHaveBeenCalledWith('blob:etiquette', '_blank'))
     press('Impression directe')
     expect(window.print).toHaveBeenCalled()

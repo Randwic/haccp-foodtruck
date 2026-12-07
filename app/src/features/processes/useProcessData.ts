@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { Product } from '../../../../shared/payloads.ts'
+import type { Product, Recipe } from '../../../../shared/payloads.ts'
 import type { Equipment, HaccpRecord, StaffMember, Threshold } from '../../../../shared/types.ts'
 import { useCore } from '../../ui/CoreContext.tsx'
 import { useNow } from '../../ui/hooks/useNow.ts'
@@ -26,14 +26,17 @@ export interface ProcessData {
   spot: SpotEntry[]
   /** Lot 4 bis : catalogue actif (température à cœur minimale par produit pour la cuisson). */
   products: Product[]
+  /** Recettes actives (préparations maison et plats) : proposées dans les champs produit des procédés. */
+  recipes: Recipe[]
   rules: { cooling: TimedRule; reheating: TimedRule; hot_holding: SpotRule; cooking_check: SpotRule }
 }
 
-export function buildProcessData(input: Omit<ProcessData, 'cooling' | 'reheating' | 'thawing' | 'spot' | 'rules' | 'products'> & { products?: Product[] }): ProcessData {
+export function buildProcessData(input: Omit<ProcessData, 'cooling' | 'reheating' | 'thawing' | 'spot' | 'rules' | 'products' | 'recipes'> & { products?: Product[]; recipes?: Recipe[] }): ProcessData {
   const { records, thresholds } = input
   return {
     ...input,
     products: input.products ?? [],
+    recipes: input.recipes ?? [],
     cooling: buildTimedBatches(records, 'cooling'),
     reheating: buildTimedBatches(records, 'reheating'),
     thawing: buildThawBatches(records),
@@ -56,8 +59,9 @@ export function useProcessData() {
   const reload = useCallback(async () => {
     try {
       const since = new Date(Date.now() - LOAD_WINDOW_MS).toISOString()
-      const [products, equipment, thresholds, settings, establishment, staff, ...lists] = await Promise.all([
+      const [products, recipes, equipment, thresholds, settings, establishment, staff, ...lists] = await Promise.all([
         core.listProducts(),
+        core.listRecipes().catch(() => []),
         core.listEquipment(),
         core.listThresholds(),
         core.getSettings(),
@@ -65,7 +69,7 @@ export function useProcessData() {
         core.listStaff(),
         ...PROCESS_RECORD_TYPES.map((type) => core.listRecords({ type, since })),
       ])
-      setData(buildProcessData({ equipment, thresholds, timeZone: establishment?.timezone || DEFAULT_TIMEZONE, thawDlcDays: settings?.thaw_dlc_days ?? DEFAULT_THAW_DLC_DAYS, staff, records: lists.flat(), products }))
+      setData(buildProcessData({ equipment, thresholds, timeZone: establishment?.timezone || DEFAULT_TIMEZONE, thawDlcDays: settings?.thaw_dlc_days ?? DEFAULT_THAW_DLC_DAYS, staff, records: lists.flat(), products, recipes }))
       setError(null)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))

@@ -415,6 +415,8 @@ function Picker({ kind, data, now, onPick }: { kind: LabelKind; data: LabelData;
   const others = products.filter((p) => kind !== 'opened' && hoursOf(p) === null)
   // Préparation maison : seulement les recettes de type 'preparation' (pas les plats du menu).
   const recipes = data.recipes.filter((r) => r.active && r.kind === 'preparation' && r.shelf_life_hours !== null)
+  // Préparations sans durée de conservation : non proposées (pas de DLC calculable), mais signalées.
+  const recipesWithoutLife = data.recipes.filter((r) => r.active && r.kind === 'preparation' && r.shelf_life_hours === null)
   const dlcText = (p: Product) => (hoursOf(p) === null ? 'selon l’étiquette du fabricant' : `${kind === 'opened' ? 'ouverture' : 'décongélation'} + ${formatShelfLife(hoursOf(p))}`)
   const thaws = kind === 'thawed' ? finishedThaws(data.thaws, now) : []
   const received = kind === 'opened' ? receivedForOpening(data.receptions, products, now, tz, data.openingLabels) : []
@@ -508,11 +510,23 @@ function Picker({ kind, data, now, onPick }: { kind: LabelKind; data: LabelData;
       )}
       {kind === 'opened' && received.length > 0 && <SectionLabel>Autre produit (sans achat enregistré)</SectionLabel>}
       {kind === 'prepared' ? (
-        recipes.length === 0 ? (
-          <EmptyCard>Aucune recette. Le gérant les ajoute dans Gestion › Recettes.</EmptyCard>
-        ) : (
-          <ul className="grid gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">{recipes.map(recipeCard)}</ul>
-        )
+        <>
+          {recipes.length === 0 ? (
+            <EmptyCard>
+              {recipesWithoutLife.length > 0 ? 'Aucune préparation avec une durée de conservation.' : 'Aucune préparation maison.'} Le gérant les ajoute dans Gestion › Recettes.
+            </EmptyCard>
+          ) : (
+            <ul className="grid gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">{recipes.map(recipeCard)}</ul>
+          )}
+          {recipesWithoutLife.length > 0 && (
+            <p className="mt-5 flex items-start gap-2 text-[15px] text-fg-muted">
+              <IconBan size={18} className="mt-0.5 shrink-0" />
+              <span>
+                Sans durée de conservation (non proposées) : {recipesWithoutLife.map((r) => r.name).join(', ')}. À renseigner dans Gestion › Recettes.
+              </span>
+            </p>
+          )}
+        </>
       ) : (
         <>
           {kind === 'thawed' && thaws.length > 0 && <SectionLabel>Autre produit décongelé</SectionLabel>}

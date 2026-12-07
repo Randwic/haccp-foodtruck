@@ -21,7 +21,7 @@ import type { Checklist, CleaningTask, DocumentRef, Product, Recipe, Supplier } 
 import { verifyChains } from '../features/control/integrity.ts'
 import { normalizeProduct, normalizeRecipe } from '../core/catalog.ts'
 import { wouldCreateCycle } from '../features/labels/allergens.ts'
-import { ManagerError, MESSAGES, type ManagedDevice, type ManagedStaff, type ManagerApi, type ManagerErrorCode, type ManagerSettings, type RegistryRecord, type StaffAuditEntry } from './api.ts'
+import { ManagerError, MESSAGES, type ManagedDevice, type ManagedStaff, type ManagerApi, type ManagerErrorCode, type ManagerSettings, type PublishedAllergenBoard, type RegistryRecord, type StaffAuditEntry } from './api.ts'
 import {
   documentFileError,
   documentMime,
@@ -98,6 +98,8 @@ interface MockState {
   thermometer_tolerance_c?: number
   thermometer_check_days?: number
   opening_date?: string | null
+  service_assistant?: boolean
+  allergen_board?: { data: unknown; published_at: string } | null
   staff: MockStaff[]
   equipment: Equipment[]
   thresholds: Threshold[]
@@ -266,6 +268,7 @@ export function createMockManagerApi(opts: MockManagerOptions = {}): MockManager
       thermometer_tolerance_c: state.thermometer_tolerance_c ?? DEMO_SETTINGS.thermometer_tolerance_c,
       thermometer_check_days: state.thermometer_check_days ?? DEMO_SETTINGS.thermometer_check_days,
       opening_date: state.opening_date ?? null,
+      service_assistant: state.service_assistant ?? true,
     } satisfies Settings)
   const pushStaff = (s: MockStaff) => {
     if (!t) return
@@ -396,6 +399,7 @@ export function createMockManagerApi(opts: MockManagerOptions = {}): MockManager
     thermometer_tolerance_c: state.thermometer_tolerance_c ?? DEMO_SETTINGS.thermometer_tolerance_c,
     thermometer_check_days: state.thermometer_check_days ?? DEMO_SETTINGS.thermometer_check_days,
     opening_date: state.opening_date ?? null,
+    service_assistant: state.service_assistant ?? true,
   })
 
   /** Registre simulé « du serveur » : transport simulé, ou saisies du core factice (démo). */
@@ -604,6 +608,7 @@ export function createMockManagerApi(opts: MockManagerOptions = {}): MockManager
         if (e) throw new ManagerError('validation', e, 400)
         state.opening_date = patch.opening_date
       }
+      if (patch.service_assistant !== undefined) state.service_assistant = patch.service_assistant
       pushSettings() // le nom d'établissement passe par withEstablishmentName()
       save()
       return settingsView()
@@ -854,6 +859,16 @@ export function createMockManagerApi(opts: MockManagerOptions = {}): MockManager
     },
 
     // ───── Lot 7 : mode Contrôle ─────
+    async getAllergenBoard() {
+      await gate(true)
+      return (state.allergen_board as PublishedAllergenBoard | null | undefined) ?? null
+    },
+    async publishAllergenBoard(data) {
+      await gate(true)
+      state.allergen_board = { data: structuredClone(data), published_at: new Date().toISOString() }
+      save()
+      return state.allergen_board as PublishedAllergenBoard
+    },
     async listRegistry(range) {
       await gate(true)
       const keep = range?.types ? new Set<string>([...range.types, 'correction', 'corrective_action']) : null

@@ -23,16 +23,17 @@ import {
 } from './allergenTable.ts'
 import { loadDisplayFont, loadLabelFonts } from './fonts.ts'
 import { printSheet } from './LabelPreview.tsx'
+import { AllergenQrPanel } from './AllergenQrPanel.tsx'
 import { ALLERGEN_LABELS, formatLabelDate } from './model.ts'
 import { buildAllergenTablePdf, POSTER, POSTER_HEADERS } from './pdf.ts'
 import { canSharePdf, pdfFilename, sharePdf } from './printing.ts'
 
 export { ALLERGEN_TABLE_TITLE }
 
-export function AllergenTableScreen({ onBack, backLabel = 'Retour' }: { onBack: () => void; backLabel?: string }) {
+export function AllergenTableScreen({ onBack, backLabel = 'Retour', canPublish = false }: { onBack: () => void; backLabel?: string; /** Gérant : publication du tableau pour le QR code. */ canPublish?: boolean }) {
   const core = useCore()
   const toast = useToast()
-  const [refs, setRefs] = useState<{ products: Product[]; recipes: Recipe[]; tz: string } | null>(null)
+  const [refs, setRefs] = useState<{ products: Product[]; recipes: Recipe[]; tz: string; name: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pdf, setPdf] = useState<{ bytes: Uint8Array; key: string } | null>(null)
 
@@ -41,7 +42,7 @@ export function AllergenTableScreen({ onBack, backLabel = 'Retour' }: { onBack: 
     // Désactivés compris : un plat actif peut utiliser un produit / une préparation désactivés (allergènes gardés).
     const load = () =>
       Promise.all([core.listProducts({ includeInactive: true }), core.listRecipes({ includeInactive: true }), core.getEstablishment()]).then(
-        ([products, recipes, e]) => alive && setRefs({ products, recipes, tz: e?.timezone || DEFAULT_TIMEZONE }),
+        ([products, recipes, e]) => alive && setRefs({ products, recipes, tz: e?.timezone || DEFAULT_TIMEZONE, name: e?.name ?? '' }),
         (e: unknown) => alive && setError(e instanceof Error ? e.message : String(e)),
       )
     void load()
@@ -117,6 +118,7 @@ export function AllergenTableScreen({ onBack, backLabel = 'Retour' }: { onBack: 
           <p className="mt-4 max-w-4xl text-[14px] font-medium text-fg-muted">
             Allergènes calculés à partir des fiches Produits et Recettes (préparations comprises) : à vérifier sur vos fiches fournisseurs et votre PMS avant affichage.
           </p>
+          {canPublish && table.groups.length > 0 && <AllergenQrPanel groups={table.groups} updatedLabel={updatedLabel} establishmentName={refs!.name} timeZone={refs!.tz} />}
           {table.groups.length > 0 && <A4PrintSheet groups={table.groups} updatedLabel={updatedLabel} />}
         </>
       )}
@@ -246,7 +248,7 @@ export function AllergenPoster({ groups, updatedLabel, print = false }: { groups
 }
 
 /** Version téléphone : un bloc par plat, ● présents puis ○ traces en toutes lettres. */
-function AllergenPhoneList({ groups, updatedLabel }: { groups: AllergenTableGroup[]; updatedLabel: string }) {
+export function AllergenPhoneList({ groups, updatedLabel }: { groups: AllergenTableGroup[]; updatedLabel: string }) {
   const names = (list: readonly Allergen[]) => list.map((a) => POSTER_HEADERS[a]).join(', ')
   return (
     <section aria-label="Allergènes par plat (liste)" className="-mx-1 rounded-2xl p-4 sm:hidden" style={{ color: POSTER.white, background: POSTER.black, border: `4px solid ${POSTER.pink}` }}>

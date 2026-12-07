@@ -46,6 +46,7 @@ export function SettingsSection({ onSignedOut }: { onSignedOut: () => void }) {
   const [minutes, setMinutes] = useState(5)
   const [times, setTimes] = useState<string[]>([])
   const [carryOver, setCarryOver] = useState(true)
+  const [assistant, setAssistant] = useState(true)
   const [dlcDays, setDlcDays] = useState(3)
   const [oilMax, setOilMax] = useState(25)
   const [oilWarn, setOilWarn] = useState(22)
@@ -70,6 +71,7 @@ export function SettingsSection({ onSignedOut }: { onSignedOut: () => void }) {
         setMinutes(s.auto_lock_minutes)
         setTimes(s.daily_check_times)
         setCarryOver(s.missed_slot_carry_over)
+        setAssistant(s.service_assistant ?? true)
         setDlcDays(s.thaw_dlc_days)
         setOilMax(s.oil_polar_max)
         setOilWarn(s.oil_polar_warn)
@@ -113,6 +115,7 @@ export function SettingsSection({ onSignedOut }: { onSignedOut: () => void }) {
             thermometer_tolerance_c: thermoTol,
             thermometer_check_days: thermoDays,
             opening_date: openingDate,
+            service_assistant: assistant,
           }),
         'Réglages enregistrés',
       )
@@ -120,6 +123,7 @@ export function SettingsSection({ onSignedOut }: { onSignedOut: () => void }) {
       setMinutes(s.auto_lock_minutes)
       setTimes(s.daily_check_times)
       setCarryOver(s.missed_slot_carry_over)
+      setAssistant(s.service_assistant ?? true)
       setDlcDays(s.thaw_dlc_days)
       setOilMax(s.oil_polar_max)
       setOilWarn(s.oil_polar_warn)
@@ -284,6 +288,32 @@ export function SettingsSection({ onSignedOut }: { onSignedOut: () => void }) {
             <span
               aria-hidden="true"
               className={`absolute top-1 left-1 h-[1.875rem] w-[1.875rem] rounded-full shadow-card transition-transform ${carryOver ? 'translate-x-7 bg-on-accent' : 'bg-fg-subtle'}`}
+            />
+          </button>
+        </div>
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p id="assistant-label" className="mb-1.5 text-[15px] font-semibold text-fg">
+              « Je commence / Je termine mon service »
+            </p>
+            <p id="assistant-hint" className="text-[15px] text-fg-muted">
+              {assistant
+                ? 'Activé : deux boutons sur l’accueil donnent la liste de ce qu’il y a à faire en arrivant et avant de partir, avec une case par point.'
+                : 'Désactivé : les boutons ne sont plus affichés sur l’accueil.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={assistant}
+            aria-labelledby="assistant-label"
+            aria-describedby="assistant-hint"
+            onClick={() => setAssistant((v) => !v)}
+            className={`relative mt-1 h-10 w-[4.25rem] shrink-0 rounded-full border transition-colors ${assistant ? 'border-accent bg-accent' : 'border-line-strong bg-sunken'}`}
+          >
+            <span
+              aria-hidden="true"
+              className={`absolute top-1 left-1 h-[1.875rem] w-[1.875rem] rounded-full shadow-card transition-transform ${assistant ? 'translate-x-7 bg-on-accent' : 'bg-fg-subtle'}`}
             />
           </button>
         </div>

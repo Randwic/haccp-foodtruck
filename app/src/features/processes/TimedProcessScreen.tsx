@@ -32,7 +32,7 @@ import { TemperatureCorrection } from './CorrectionForms.tsx'
 import { lastValue, recentProducts, type Entry, type TimedBatch } from './entries.ts'
 import { objectiveLabel, TIMED_LABELS } from './labels.ts'
 import { requestDeadlineNotifications } from './notifications.ts'
-import { ruleForBatch, type TimedKind, type TimedRule } from './thresholds.ts'
+import { catalogNamesFor, ruleForBatch, type TimedKind, type TimedRule } from './thresholds.ts'
 import { countdown, elapsedLabel, plainSpaces, evaluateEnd, formatMinutes, remainingLabel, type Countdown } from './timing.ts'
 import { batchesOf, PROCESS_HISTORY_DAYS, useProcessStatus, type ProcessData } from './useProcessData.ts'
 
@@ -405,7 +405,7 @@ function StartBatch({ kind, data, onStarted }: { kind: TimedKind; data: ProcessD
             </div>
           </div>
           <div className="mt-6">
-            <ProductField value={product} onChange={setProduct} suggestions={suggestions} />
+            <ProductField value={product} onChange={setProduct} suggestions={suggestions} catalog={catalogNamesFor(kind, data.products, data.recipes)} />
           </div>
           {rule.product && (
             <p className="mt-3 max-w-md text-[15px] font-semibold text-fg">

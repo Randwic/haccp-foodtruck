@@ -65,6 +65,19 @@ export interface ManagerSettings {
   thermometer_check_days: number
   /** Jour d'ouverture « AAAA-MM-JJ » : avant, alertes et rappels en pause. null = déjà ouvert. */
   opening_date?: string | null
+  /** Lot 10 : boutons « Je commence / Je termine mon service » sur l'accueil (défaut true). */
+  service_assistant?: boolean
+}
+
+/** Lot 10 : tableau des allergènes publié pour les clients (page publique /allergenes, QR code). */
+export interface PublishedAllergenBoard {
+  data: AllergenBoardData
+  published_at: string
+}
+export interface AllergenBoardData {
+  establishment_name: string
+  updated_label: string
+  groups: { title: string; rows: { name: string; allergens: string[]; traces: string[] }[] }[]
 }
 
 /** Fournisseur saisi par le gérant (téléphone et email facultatifs : null pour effacer). */
@@ -287,6 +300,10 @@ export interface ManagerApi {
    * et les originaux visés par ces corrections. Quarantaine comprise (`quarantine_reason` non nul).
    */
   listRegistry(range: { from: string; to: string; types?: readonly RecordType[] }): Promise<RegistryRecord[]>
+  /** Lot 10 : tableau des allergènes publié (QR code), null s'il n'a jamais été publié. */
+  getAllergenBoard?(): Promise<PublishedAllergenBoard | null>
+  /** Lot 10 : publie (remplace) le tableau des allergènes lu par les clients. */
+  publishAllergenBoard?(data: AllergenBoardData): Promise<PublishedAllergenBoard>
   listDevices(): Promise<ManagedDevice[]>
   /** Vérification de la chaîne de hachage de tout le registre (Edge Function `verify-integrity`, journalisée). */
   verifyIntegrity(): Promise<IntegrityReport>

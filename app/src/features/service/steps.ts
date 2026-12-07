@@ -74,7 +74,7 @@ export function serviceSteps(mode: ServiceMode, input: StepsInput): ServiceStep[
     for (const c of input.checklists.filter((x) => x.checklist.active && x.checklist.kind === 'opening')) {
       steps.push({
         id: `checklist-${c.checklist.id}`,
-        title: c.checklist.name,
+        title: `Checklist ${c.checklist.name}`,
         detail: isToday(c.lastAt) ? 'Faite aujourd’hui' : 'Checklist d’ouverture, point par point',
         done: isToday(c.lastAt),
         target: { screen: 'checklist', checklistId: c.checklist.id },
@@ -107,7 +107,7 @@ export function serviceSteps(mode: ServiceMode, input: StepsInput): ServiceStep[
   for (const c of input.checklists.filter((x) => x.checklist.active && x.checklist.kind === 'closing')) {
     steps.push({
       id: `checklist-${c.checklist.id}`,
-      title: c.checklist.name,
+      title: `Checklist ${c.checklist.name}`,
       detail: isToday(c.lastAt) ? 'Faite aujourd’hui' : 'Checklist de fermeture, point par point',
       done: isToday(c.lastAt),
       target: { screen: 'checklist', checklistId: c.checklist.id },

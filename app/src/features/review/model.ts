@@ -114,7 +114,7 @@ export function buildMonthlyReview(input: {
   const journals = buildServiceDays(records).filter((e) => dayIn(e.payload.service_date))
   const byDay = new Map<string, (typeof journals)[number]>()
   for (const j of journals) if (!byDay.has(j.payload.service_date)) byDay.set(j.payload.service_date, j)
-  const locations = [...new Set([...byDay.values()].map((j) => j.payload.location.trim()))]
+  const locations = [...new Set([...byDay.values()].map((j) => j.payload.location.trim()))].sort((a, b) => a.localeCompare(b, 'fr'))
   const dishCount = new Map<string, number>()
   for (const j of byDay.values()) for (const d of new Set(j.payload.dishes)) dishCount.set(d, (dishCount.get(d) ?? 0) + 1)
   const activity = new Set<string>()

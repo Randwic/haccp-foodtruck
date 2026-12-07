@@ -30,7 +30,7 @@ import {
 } from './common.tsx'
 import { TemperatureCorrection } from './CorrectionForms.tsx'
 import { recentProducts, type SpotEntry } from './entries.ts'
-import { catalogProductNamed, cookableProducts, cookingRuleFor, type SpotKind, type SpotRule } from './thresholds.ts'
+import { catalogNamesFor, catalogProductNamed, cookableProducts, cookingRuleFor, type SpotKind, type SpotRule } from './thresholds.ts'
 import { PROCESS_HISTORY_DAYS, useProcessStatus, type ProcessData } from './useProcessData.ts'
 
 const SPOT_LABELS: Record<SpotKind, { title: string; short: string; hint: string; defaults: readonly string[] }> = {
@@ -317,6 +317,7 @@ function SpotEntryForm({ kind, data, onSaved }: { kind: SpotKind; data: ProcessD
               value={product}
               onChange={setProduct}
               suggestions={suggestions.filter((x) => !catalog.some((p) => p.name === x))}
+              catalog={catalogNamesFor(kind, data.products, data.recipes).filter((x) => !catalog.some((p) => p.name === x))}
             />
           </div>
           {kind === 'cooking_check' && product.trim() && (

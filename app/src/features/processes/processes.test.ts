@@ -3,7 +3,7 @@ import type { HaccpRecord, Threshold } from '../../../../shared/types.ts'
 import { validatePayload } from '../../../../shared/validation.ts'
 import { buildSpotChecks, buildThawBatches, buildTimedBatches, recentProducts } from './entries.ts'
 import { newlyOverdue } from './notifications.ts'
-import { ruleForBatch, spotRule, timedRule } from './thresholds.ts'
+import { catalogNamesFor, ruleForBatch, spotRule, timedRule } from './thresholds.ts'
 import { MENU_PRODUCTS } from '../../core/demoMenu.ts'
 import { countdown, defaultDlc, elapsedMinutes, evaluateEnd, formatMinutes, remainingLabel, summarizeTimed } from './timing.ts'
 
@@ -166,5 +166,30 @@ describe('remise en température : cuisson à cœur du produit', () => {
     const end = new Date('2026-11-14T10:30:00.000Z')
     expect(evaluateEnd({ startedAt: start.toISOString(), endedAt: end, value_c: 70, rule: generic }).targetReached).toBe(true)
     expect(evaluateEnd({ startedAt: start.toISOString(), endedAt: end, value_c: 70, rule: ruleForBatch(generic, 'Nuggets de poulet', MENU_PRODUCTS) }).targetReached).toBe(false)
+  })
+})
+
+describe('catalogNamesFor : fiches de Gestion proposées dans les procédés', () => {
+  const base = MENU_PRODUCTS[0]
+  const products = [
+    { ...base, id: 'p1', name: 'Échine de porc', active: true, cook_min_c: 63, storage: 'fridge' as const, shelf_life_thawed_hours: null },
+    { ...base, id: 'p2', name: 'Pain brioché', active: true, cook_min_c: null, storage: 'freezer' as const, shelf_life_thawed_hours: 96 },
+    { ...base, id: 'p3', name: 'Ketchup', active: true, cook_min_c: null, storage: 'ambient' as const, shelf_life_thawed_hours: null },
+    { ...base, id: 'p4', name: 'Vieux produit', active: false, cook_min_c: 70, storage: 'fridge' as const, shelf_life_thawed_hours: null },
+  ]
+  const recipes = [
+    { name: 'Chili maison', active: true, kind: 'preparation' as const },
+    { name: 'Croque brioche du mois', active: true, kind: 'menu_item' as const },
+    { name: 'Plat retiré', active: false, kind: 'menu_item' as const },
+  ]
+  it('refroidissement / remise en température : préparations et produits à cuire, actifs seulement', () => {
+    expect(catalogNamesFor('cooling', products, recipes)).toEqual(['Chili maison', 'Échine de porc'])
+    expect(catalogNamesFor('reheating', products, recipes)).toEqual(['Chili maison', 'Échine de porc'])
+  })
+  it('maintien au chaud / cuisson : ajoute les plats de la carte (dont le plat du mois)', () => {
+    expect(catalogNamesFor('hot_holding', products, recipes)).toEqual(['Chili maison', 'Croque brioche du mois', 'Échine de porc'])
+  })
+  it('décongélation : produits surgelés ou avec durée après décongélation', () => {
+    expect(catalogNamesFor('thawing', products, recipes)).toEqual(['Pain brioché'])
   })
 })

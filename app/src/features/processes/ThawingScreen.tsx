@@ -26,6 +26,7 @@ import {
 } from './common.tsx'
 import { DlcCorrection } from './CorrectionForms.tsx'
 import { recentProducts, type ThawBatch } from './entries.ts'
+import { catalogNamesFor } from './thresholds.ts'
 import { defaultDlc, formatIsoDate, formatMinutes } from './timing.ts'
 import { PROCESS_HISTORY_DAYS, useProcessStatus, type ProcessData } from './useProcessData.ts'
 
@@ -207,7 +208,7 @@ function StartThaw({ data, onStarted }: { data: ProcessData; onStarted: () => vo
           <h1 className="text-[28px] leading-tight font-bold tracking-[-0.02em] text-fg sm:text-[32px]">Démarrer une décongélation</h1>
           <p className="mt-1 text-[16px] text-fg-muted">Toujours en enceinte froide, jamais à température ambiante.</p>
           <div className="mt-6">
-            <ProductField value={product} onChange={setProduct} suggestions={suggestions} />
+            <ProductField value={product} onChange={setProduct} suggestions={suggestions} catalog={catalogNamesFor('thawing', data.products, data.recipes)} />
           </div>
         </>
       }

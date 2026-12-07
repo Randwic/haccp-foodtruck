@@ -75,7 +75,7 @@ export function WasteForm({ data, onSaved, onCancel, suggestions: extraSuggestio
                 setRelated(null)
               }}
               suggestions={suggestions}
-              catalog={data.catalog.map((c) => c.product)}
+              catalog={[...new Set([...data.catalog.map((c) => c.product), ...(data.recipeNames ?? [])])]}
             />
             <div className="grid gap-5 sm:grid-cols-2">
               <TextField

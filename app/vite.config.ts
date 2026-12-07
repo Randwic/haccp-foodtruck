@@ -102,6 +102,10 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // Les attentes d'écran (findBy…) patientent jusqu'à 5 s (src/test/setup.ts) :
+    // le test lui-même doit pouvoir durer plus longtemps, sinon une machine
+    // lente (GitHub Actions) coupe le test avant la fin de l'attente.
+    testTimeout: 15000,
     include: ['src/**/*.test.{ts,tsx}', '../shared/**/*.test.ts', '../supabase/functions/**/*.test.ts'],
   },
 })

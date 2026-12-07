@@ -102,7 +102,12 @@ export function describeService(p: ServiceDayPayload): string {
 
 /** Jour local d'aujourd'hui et d'hier (choix de la date du journal). */
 export function todayAndYesterday(now: Date, timeZone: string): { today: string; yesterday: string } {
-  return { today: localDayKey(now, timeZone), yesterday: localDayKey(new Date(now.getTime() - 86_400_000), timeZone) }
+  const today = localDayKey(now, timeZone)
+  // Calcul sur la date du calendrier (pas « maintenant − 24 h ») : le jour du
+  // passage à l'heure d'hiver dure 25 h, et « − 24 h » retomberait sur aujourd'hui.
+  const [y, m, d] = today.split('-').map(Number)
+  const yesterday = new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10)
+  return { today, yesterday }
 }
 
 /** Journaux dont un plat contient le texte (recherche pour un rappel produit), majuscules et accents ignorés. */

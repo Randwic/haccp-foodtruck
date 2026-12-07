@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { HaccpRecord } from '../../../../shared/types.ts'
 import { validatePayload } from '../../../../shared/validation.ts'
-import { buildServiceDays, describeService, makeServicePayload, menuDishes, parseCovers, recentLocations, serviceDayOf, servicesWithDish } from './model.ts'
+import { buildServiceDays, describeService, makeServicePayload, menuDishes, parseCovers, recentLocations, serviceDayOf, servicesWithDish, todayAndYesterday } from './model.ts'
 import { serviceSteps, type StepsInput } from './steps.ts'
 
 let seq = 0
@@ -93,5 +93,16 @@ describe('je commence / je termine mon service', () => {
       expiredLabels: 0,
     })
     expect(done.every((x) => x.done)).toBe(true)
+  })
+})
+
+describe('todayAndYesterday : changement d’heure', () => {
+  it('le jour du passage à l’heure d’hiver (25 h), hier reste la veille', () => {
+    // 26/10/2025 23:30 à Paris (UTC+1) = 22:30 UTC ; − 24 h retomberait sur le 26.
+    const r = todayAndYesterday(new Date('2025-10-26T22:30:00Z'), 'Europe/Paris')
+    expect(r).toEqual({ today: '2025-10-26', yesterday: '2025-10-25' })
+  })
+  it('le 1er du mois, hier est le dernier jour du mois précédent', () => {
+    expect(todayAndYesterday(new Date('2027-03-01T10:00:00Z'), 'Europe/Paris').yesterday).toBe('2027-02-28')
   })
 })

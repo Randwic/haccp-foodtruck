@@ -12,6 +12,8 @@ import { correctiveActionLabel } from '../corrective-action/actions.ts'
 import { KIND_TITLES, asLabel } from '../labels/model.ts'
 import { asOilChange, asOilCheck, formatPercent } from '../oil/model.ts'
 import { asThermometerCheck, describeCheck } from '../thermometer/model.ts'
+import { asServiceDay } from '../service/model.ts'
+import { asWeekReview } from '../review/weekReview.ts'
 import { buildEntries, buildSpotChecks, buildThawBatches, buildTimedBatches, type Entry } from '../processes/entries.ts'
 import { STORAGE_LABELS, WASTE_REASON_LABELS, asReception, asWaste, isOutOfRange, receptionPhotoPaths } from '../reception/model.ts'
 import { asCorrectiveAction, asTemperatureCheck } from '../temperatures/readings.ts'
@@ -30,6 +32,8 @@ export type ControlModule =
   | 'checklists'
   | 'oil'
   | 'thermometers'
+  | 'service'
+  | 'reviews'
   | 'alerts'
 
 export const MODULES: readonly { id: ControlModule; title: string; short: string }[] = [
@@ -45,6 +49,8 @@ export const MODULES: readonly { id: ControlModule; title: string; short: string
   { id: 'checklists', title: 'Checklists (ouverture, fermeture, nuisibles)', short: 'Checklists' },
   { id: 'oil', title: 'Huiles de friture', short: 'Huiles' },
   { id: 'thermometers', title: 'Vérification des thermomètres', short: 'Thermomètres' },
+  { id: 'service', title: 'Journal du service (lieux et plats servis)', short: 'Journal du service' },
+  { id: 'reviews', title: 'Relecture des semaines par le gérant', short: 'Semaines relues' },
   { id: 'alerts', title: 'Alertes prises en compte', short: 'Alertes' },
 ]
 
@@ -457,6 +463,29 @@ export function buildControlReport(input: ControlInput): ControlReport {
         detail: (describeCheck(p) + (p.comment ? ` — ${p.comment}` : '')).replace(/\u00a0/g, ' '),
         status: p.in_range ? 'ok' : 'ko',
         statusLabel: 'Hors tolérance',
+      })),
+    )
+  }
+
+  // Journal du service
+  for (const e of buildEntries(records, ['service_day'], asServiceDay)) {
+    if (!inPeriod(e.time)) continue
+    rows.push(
+      rowOf('service', e, (p) => ({
+        subject: `${p.service_date.slice(8, 10)}/${p.service_date.slice(5, 7)}/${p.service_date.slice(0, 4)} — ${p.location}`,
+        detail: (p.dishes.length ? p.dishes.join(', ') : 'Aucun plat noté') + (typeof p.covers === 'number' ? ` · ~${p.covers} clients` : '') + (p.comment ? ` — ${p.comment}` : ''),
+        status: 'info',
+      })),
+    )
+  }
+  // Semaines relues
+  for (const e of buildEntries(records, ['week_review'], asWeekReview)) {
+    if (!inPeriod(e.time)) continue
+    rows.push(
+      rowOf('reviews', e, (p) => ({
+        subject: `Semaine du ${p.week_start.slice(8, 10)}/${p.week_start.slice(5, 7)}/${p.week_start.slice(0, 4)}`,
+        detail: (p.issues === 0 ? 'Relue, aucun écart sans action corrective' : `Relue, ${p.issues} écart${p.issues > 1 ? 's' : ''} sans action corrective à ce moment`) + (p.comment ? ` — ${p.comment}` : ''),
+        status: 'info',
       })),
     )
   }

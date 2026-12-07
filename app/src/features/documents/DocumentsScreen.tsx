@@ -6,17 +6,19 @@ import { ManagerProvider, useManager } from '../../manager/ManagerContext.tsx'
 import { Badge, Button } from '../../ui/components/index.ts'
 import { useCore } from '../../ui/CoreContext.tsx'
 import { useOnline } from '../../ui/hooks/useOnline.ts'
-import { IconChevronLeft, IconDocuments, IconOffline, IconRecall, IconSystemTest, IconTable, type IconProps } from '../../ui/icons.tsx'
+import { IconChevronLeft, IconDocuments, IconOffline, IconRecall, IconReviewed, IconSystemTest, IconTable, type IconProps } from '../../ui/icons.tsx'
 import { ControlTab } from '../control/ControlTab.tsx'
 import { ManagerReauth, useManagerSession } from '../management/useManagerSession.tsx'
 import { PmsTab } from '../pms/PmsTab.tsx'
 import { RecallTab } from '../recall/RecallTab.tsx'
+import { ReviewTab } from '../review/ReviewTab.tsx'
 import { DEFAULT_TIMEZONE } from '../temperatures/schedule.ts'
 import { DocumentsTab } from './DocumentsTab.tsx'
 
-export type DocumentsView = 'control' | 'recall' | 'documents' | 'pms'
+export type DocumentsView = 'control' | 'review' | 'recall' | 'documents' | 'pms'
 const TABS: { id: DocumentsView; label: string; Icon: (p: IconProps) => ReactNode }[] = [
   { id: 'control', label: 'Mode Contrôle', Icon: IconSystemTest },
+  { id: 'review', label: 'Bilan du mois', Icon: IconReviewed },
   { id: 'recall', label: 'Rappel produit', Icon: IconRecall },
   { id: 'documents', label: 'Documents', Icon: IconDocuments },
   { id: 'pms', label: 'Plan (PMS)', Icon: IconTable },
@@ -63,6 +65,8 @@ export function DocumentsScreen({ onBack, initialTab = 'control' }: { onBack: ()
     body = !online ? offline : auth.kind === 'needed' ? reauth('Par sécurité, les documents demandent le mot de passe de votre compte gérant.') : <DocumentsTab timeZone={timeZone} refreshKey={version} />
   } else if (tab === 'recall') {
     body = <RecallTab key={connected ? 'on' : 'off'} manager={connected} timeZone={timeZone} onSignIn={online ? () => setLogin(true) : undefined} />
+  } else if (tab === 'review') {
+    body = <ReviewTab key={connected ? 'on' : 'off'} manager={connected} timeZone={timeZone} onSignIn={online ? () => setLogin(true) : undefined} />
   } else if (tab === 'pms') {
     body = <PmsTab key={connected ? 'on' : 'off'} manager={connected} timeZone={timeZone} onSaved={() => setVersion((v) => v + 1)} />
   } else {
@@ -83,7 +87,7 @@ export function DocumentsScreen({ onBack, initialTab = 'control' }: { onBack: ()
             </span>
           )}
         </div>
-        <div role="tablist" aria-label="Rubriques" className="mb-8 grid grid-cols-2 gap-1 rounded-xl bg-sunken p-1 sm:grid-cols-4">
+        <div role="tablist" aria-label="Rubriques" className="mb-8 grid grid-cols-2 gap-1 rounded-xl bg-sunken p-1 sm:grid-cols-3 lg:grid-cols-5">
           {TABS.map((t) => (
             <button
               key={t.id}

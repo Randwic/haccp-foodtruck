@@ -11,6 +11,7 @@ import { demoReceptions } from './features/reception/demoData.ts'
 import { DEMO_MENU_PRODUCTS, DEMO_MENU_RECIPES, demoLabels } from './features/labels/demoData.ts'
 import { demoCleaningRecords, demoOilRecords, demoWasteRecords } from './features/cleaning/demoData.ts'
 import { demoDocuments } from './features/documents/demoData.ts'
+import { demoServiceRecords } from './features/service/demoData.ts'
 import { demoThermometerRecords } from './features/thermometer/demoData.ts'
 import { createCore, createHttpTransport, createMockTransport, notifyActivity } from './core/index.ts'
 import { registerLabelScanning } from './features/reception/scan/register.tsx'
@@ -62,6 +63,7 @@ function createDemoCore(): FakeCore {
     ...(huiles === 'demo' || huiles === 'alerte' ? demoOilRecords(now, huiles) : []),
     ...(params.get('pertes') === 'demo' ? demoWasteRecords(now) : []),
     ...(thermometres === 'demo' || thermometres === 'alerte' ? demoThermometerRecords(now, thermometres) : []),
+    ...(params.get('journal') === 'demo' ? demoServiceRecords(now) : []),
   ].sort((a, b) => a.device_time.localeCompare(b.device_time))
   const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString()
   const syncPresets = {

@@ -1,9 +1,9 @@
 // sync-pull : téléchargement incrémental des données de référence par un appareil.
 import { DEFAULT_ALERT_SETTINGS, DEFAULT_THERMOMETER_SETTINGS } from '../../../shared/payloads.ts'
-import type { SyncPullResponse } from '../../../shared/types.ts'
+import { SHARED_RECORDS_DAYS, type SyncPullResponse, type SyncRecordsResponse } from '../../../shared/types.ts'
 import { authenticateDevice } from './auth.ts'
 import { HttpError, jsonResponse, withHttp, type HttpEnv } from './http.ts'
-import type { PullRepo } from './repo.ts'
+import type { PullRepo, RecordPosition } from './repo.ts'
 
 /**
  * Recouvrement appliqué à `since` : une ligne modifiée par une transaction commencée avant le
@@ -177,6 +177,38 @@ export async function processPull(since: Date | null, repo: PullRepo, now: Date)
   }
 }
 
+/** Saisies par page (environ 0,5 Mo au plus). */
+export const RECORDS_PAGE = 500
+
+const CURSOR_RE = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2}))\|([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/
+
+export function parseCursor(raw: string | null): RecordPosition | null {
+  if (raw === null || raw === '') return null
+  const m = CURSOR_RE.exec(raw)
+  if (!m || Number.isNaN(Date.parse(m[1]))) throw new HttpError(400, 'invalid_request', 'cursor invalide')
+  return { server_time: m[1], id: m[2] }
+}
+
+/** Une page des saisies des autres appareils. */
+export async function processRecordsPull(
+  deviceId: string,
+  since: Date | null,
+  after: RecordPosition | null,
+  repo: PullRepo,
+  now: Date,
+  pageSize = RECORDS_PAGE,
+): Promise<SyncRecordsResponse> {
+  const oldest = now.getTime() - SHARED_RECORDS_DAYS * 86_400_000
+  const from = new Date(since ? Math.max(since.getTime() - PULL_OVERLAP_MS, oldest) : oldest).toISOString()
+  const rows = await repo.listRecordsFromOthers(deviceId, from, after, pageSize)
+  const last = rows[rows.length - 1]
+  return {
+    server_now: now.toISOString(),
+    records: rows.map((r) => r.record),
+    next_cursor: last && rows.length === pageSize ? `${last.position}|${last.record.id}` : null,
+  }
+}
+
 export interface SyncPullDeps extends HttpEnv {
   repo: PullRepo
 }
@@ -184,7 +216,13 @@ export interface SyncPullDeps extends HttpEnv {
 export function createSyncPullHandler(deps: SyncPullDeps): (req: Request) => Promise<Response> {
   return withHttp('sync-pull', ['GET'], deps, async (req, ctx) => {
     const device = await authenticateDevice(req, deps.repo, ctx.logger)
-    const since = parseSince(new URL(req.url).searchParams.get('since'))
+    const params = new URL(req.url).searchParams
+    if (params.get('records') === '1') {
+      const page = await processRecordsPull(device.id, parseSince(params.get('records_since')), parseCursor(params.get('cursor')), deps.repo, ctx.now())
+      ctx.logger.log('info', 'sync_pull_records', { device_id: device.id, records: page.records.length, more: page.next_cursor !== null })
+      return jsonResponse(200, page)
+    }
+    const since = parseSince(params.get('since'))
     const res = await processPull(since, deps.repo, ctx.now())
     await deps.repo.touchDevice(device.id, ctx.now().toISOString())
     ctx.logger.log('info', 'sync_pull', {

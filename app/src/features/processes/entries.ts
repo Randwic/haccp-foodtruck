@@ -92,18 +92,24 @@ export function buildEntries<P>(records: readonly HaccpRecord[], types: readonly
       correctiveActions: [],
     })
   }
-  for (const r of sorted) {
-    if (r.type !== 'correction' || !r.supersedes_id || !isObj(r.payload)) continue
-    const root = rootOf.get(r.supersedes_id)
-    const entry = root ? entries.get(root) : undefined
-    if (!entry) continue
-    const p = parse(r.payload.replacement)
-    if (!p) continue
-    rootOf.set(r.id, entry.id)
-    entry.versions.push({ record: r, payload: p, reason: str(r.payload.reason) ? r.payload.reason : '' })
-    entry.payload = p
-    entry.latest = r
-    entry.corrected = true
+  // Une correction peut venir d'un appareil dont l'horloge retarde : elle est alors datée avant la saisie ou la
+  // correction qu'elle vise. On repasse donc tant que des liens se résolvent (comme le moteur d'alertes du serveur).
+  let pending = sorted.filter((r) => r.type === 'correction' && r.supersedes_id !== null)
+  for (let before = -1; pending.length > 0 && pending.length !== before; ) {
+    before = pending.length
+    pending = pending.filter((r) => {
+      const root = rootOf.get(r.supersedes_id!)
+      const entry = root ? entries.get(root) : undefined
+      if (!entry || !isObj(r.payload)) return true
+      const p = parse(r.payload.replacement)
+      if (!p) return true
+      rootOf.set(r.id, entry.id)
+      entry.versions.push({ record: r, payload: p, reason: str(r.payload.reason) ? r.payload.reason : '' })
+      entry.payload = p
+      entry.latest = r
+      entry.corrected = true
+      return false
+    })
   }
   for (const r of sorted) {
     if (r.type !== 'corrective_action') continue

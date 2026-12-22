@@ -2,7 +2,7 @@
 // d'insertion « filet de sécurité » avec messages `HACCP: …`, clé primaire records.id,
 // unique(device_id, device_seq), server_time / clock_suspect imposés, ancres de purge).
 import type { Alert, Checklist, CleaningTask, Product, Recipe, Sensor, Supplier } from '../../../shared/payloads.ts'
-import type { Equipment, EquipmentKind, Establishment, Settings, StaffMember, Threshold } from '../../../shared/types.ts'
+import type { Equipment, EquipmentKind, Establishment, HaccpRecord, Settings, StaffMember, Threshold } from '../../../shared/types.ts'
 import type { PhotoStore } from './photo_upload.ts'
 import type { PhotoRemover, PurgePhotosRepo } from './purge_photos.ts'
 import { classifyDbError, isClockSuspect } from './repo.ts'
@@ -29,6 +29,7 @@ import type {
   NewRecordRow,
   PullRepo,
   PushRepo,
+  RecordPosition,
   StoredRecord,
 } from './repo.ts'
 
@@ -321,6 +322,14 @@ export class MemoryRepo implements PushRepo, PullRepo, EnrollRepo, HealthRepo, B
     return this.alerts
       .filter((a) => a.resolved_at === null || (since !== null && Date.parse(a.updated_at) >= Date.parse(since)))
       .map(({ updated_at: _u, acknowledged_by_record_id: _r, ...a }) => ({ ...a }))
+  }
+  async listRecordsFromOthers(deviceId: string, since: string, after: RecordPosition | null, limit: number): Promise<{ record: HaccpRecord; position: string }[]> {
+    const key = (r: { server_time: string; id: string }) => `${r.server_time}|${r.id}`
+    return this.records
+      .filter((r) => r.device_id !== deviceId && r.quarantine_reason === null && r.server_time >= since && (!after || key(r) > key(after)))
+      .sort((a, b) => key(a).localeCompare(key(b)))
+      .slice(0, limit)
+      .map(({ quarantine_reason: _q, clock_suspect: _c, device_now: _d, ...r }) => ({ position: r.server_time, record: structuredClone(r) as HaccpRecord }))
   }
   async findSensorByTokenHash(tokenHash: string): Promise<SensorAuthRow | null> {
     const s = this.sensors.find((x) => x.token_hash === tokenHash)

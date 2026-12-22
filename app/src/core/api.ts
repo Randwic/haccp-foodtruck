@@ -65,7 +65,8 @@ export interface CoreApi {
   // Registre (append-only)
   /** Crée, chaîne, hache et stocke localement un enregistrement, puis déclenche une synchro. */
   addRecord(type: RecordType, payload: Record<string, unknown>, opts?: { supersedes_id?: string }): Promise<HaccpRecord>
-  listRecords(filter?: { type?: RecordType; since?: string; limit?: number }): Promise<HaccpRecord[]>
+  /** Saisies de cet appareil et celles reçues des autres (récentes d'abord) ; `ownOnly` : cet appareil seulement. */
+  listRecords(filter?: { type?: RecordType; since?: string; limit?: number; ownOnly?: boolean }): Promise<HaccpRecord[]>
 
   // Références (lecture, issues de sync-pull)
   getEstablishment(): Promise<Establishment | null>

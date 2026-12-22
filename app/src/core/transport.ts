@@ -1,6 +1,6 @@
 // Transport : seul point de contact entre le core et le serveur.
 import { publicKeyHeaders } from './supabaseKey.ts'
-import type { SyncPullResponse, SyncPushRequest, SyncPushResponse } from '../../../shared/types.ts'
+import type { SyncPullResponse, SyncPushRequest, SyncPushResponse, SyncRecordsResponse } from '../../../shared/types.ts'
 import type { PushSubscribeRequest } from '../../../shared/payloads.ts'
 
 export interface DeviceAuth {
@@ -21,6 +21,8 @@ const PHOTO_REFUSALS: readonly PhotoRefusal[] = ['photo_conflict', 'invalid_phot
 export interface Transport {
   push(req: SyncPushRequest, auth: DeviceAuth): Promise<SyncPushResponse>
   pull(since: string | null, auth: DeviceAuth): Promise<SyncPullResponse>
+  /** Saisies des autres appareils, une page (facultatif : ancien transport). null : serveur trop ancien. */
+  pullRecords?(since: string | null, cursor: string | null, auth: DeviceAuth): Promise<SyncRecordsResponse | null>
   /**
    * PUT photo-upload (lot 3). Facultatif pour rester compatible avec d'anciens transports :
    * sans lui, les photos restent « en attente » sur l'appareil.
@@ -165,5 +167,10 @@ export function createHttpTransport(opts: HttpTransportOptions): Transport {
     push: (req, auth) => call<SyncPushResponse>('sync-push', { method: 'POST', body: JSON.stringify(req) }, auth),
     pull: (since, auth) =>
       call<SyncPullResponse>(`sync-pull?since=${encodeURIComponent(since ?? '')}`, { method: 'GET' }, auth),
+    pullRecords: async (since, cursor, auth) => {
+      const q = new URLSearchParams({ records: '1', records_since: since ?? '', cursor: cursor ?? '' })
+      const res = await call<Partial<SyncRecordsResponse>>(`sync-pull?${q}`, { method: 'GET' }, auth)
+      return Array.isArray(res.records) ? { server_now: String(res.server_now), records: res.records, next_cursor: res.next_cursor ?? null } : null
+    },
   }
 }

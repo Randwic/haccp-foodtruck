@@ -93,6 +93,20 @@ export interface SyncPullResponse {
   deleted: { table: string; id: string }[] // références désactivées depuis `since`
 }
 
+/**
+ * GET /functions/v1/sync-pull?records=1&records_since=<ISO|vide>&cursor=<vide|next_cursor>  (appareil)
+ * Saisies faites sur les AUTRES appareils (hors quarantaine), par ordre de réception, page par page.
+ * Un serveur plus ancien ignore `records` et répond un SyncPullResponse (sans champ `records`).
+ */
+export interface SyncRecordsResponse {
+  server_now: string
+  records: HaccpRecord[]
+  /** Page suivante ; null = tout est lu. Valeur opaque. */
+  next_cursor: string | null
+}
+/** Profondeur du partage entre appareils : la durée de vie maximale d'une étiquette (3 ans) + 32 jours. */
+export const SHARED_RECORDS_DAYS = 3 * 366 + 32
+
 /** POST /functions/v1/device-enroll  (gérant connecté) body: { name: string } */
 export interface DeviceEnrollResponse {
   device_id: string

@@ -3,6 +3,7 @@ import Dexie, { type Table } from 'dexie'
 import { canonicalJson, computeRecordHash } from '../../../shared/canonical.ts'
 import {
   GENESIS_HASH,
+  SHARED_RECORDS_DAYS,
   type Equipment,
   type Establishment,
   type HaccpRecord,
@@ -11,6 +12,7 @@ import {
   type Settings,
   type StaffMember,
   type SyncPullResponse,
+  type SyncRecordsResponse,
   type Threshold,
 } from '../../../shared/types.ts'
 import { normalizeProduct, normalizeProducts, normalizeRecipe, normalizeRecipes } from './catalog.ts'
@@ -307,6 +309,35 @@ export function createCore(options: CoreOptions): Core {
     await applyPull(resp)
   }
 
+  /** Saisies faites sur les autres appareils : copie locale, consultable hors connexion. */
+  async function pullRecords(device: DeviceRow): Promise<void> {
+    if (!transport.pullRecords) return
+    const since = await db.getMeta('records_since', null)
+    let cursor: string | null = null
+    let startedAt: string | null = null
+    for (;;) {
+      const page: SyncRecordsResponse | null = await transport.pullRecords(since, cursor, { device_token: device.device_token })
+      if (!page) return // serveur plus ancien
+      startedAt ??= page.server_now
+      const done = page.next_cursor === null || page.next_cursor === cursor
+      const last = page.records[page.records.length - 1]
+      await db.transaction('rw', [db.records, db.shared_records, db.meta], async () => {
+        // Déjà dans le registre local (saisie d'un ancien enrôlement de cet appareil) : ne pas doubler.
+        const own = await db.records.bulkGet(page.records.map((r) => r.id))
+        const rows = page.records.filter((r, i) => !own[i] && typeof r.server_time === 'string').map((r) => ({ ...toWire(r), server_time: r.server_time! }))
+        if (rows.length) await db.shared_records.bulkPut(rows)
+        // Reprise possible après une coupure : les pages arrivent dans l'ordre de réception du serveur.
+        if (done) await db.setMeta('records_since', startedAt)
+        else if (last?.server_time) await db.setMeta('records_since', last.server_time)
+      })
+      if (done || disposed) break
+      cursor = page.next_cursor
+    }
+    // Heure du serveur : une horloge d'appareil déréglée ne doit pas vider la copie locale.
+    const oldest = new Date(Date.parse(startedAt) - SHARED_RECORDS_DAYS * 86_400_000).toISOString()
+    await db.shared_records.where('device_time').below(oldest).delete()
+  }
+
   async function pushAll(device: DeviceRow): Promise<void> {
     for (;;) {
       const rows = await db.record_sync
@@ -416,6 +447,7 @@ export function createCore(options: CoreOptions): Core {
       await pushAll(device)
       await pullOnce(device)
       await uploadPhotos(device)
+      await pullRecords(device)
       failures = 0
       nextAttemptAt = 0
       await db.setMeta('last_success_at', now().toISOString())
@@ -649,17 +681,25 @@ export function createCore(options: CoreOptions): Core {
     },
 
     async listRecords(filter) {
-      const coll = filter?.since
-        ? db.records.where('device_time').aboveOrEqual(filter.since).reverse()
-        : db.records.orderBy('device_time').reverse()
-      const typed = filter?.type ? coll.filter((r) => r.type === filter.type) : coll
-      const rows = await (filter?.limit ? typed.limit(filter.limit) : typed).toArray()
-      const syncRows = await db.record_sync.bulkGet(rows.map((r) => r.id))
-      return rows.map((r, i) => {
-        const w = toWire(r)
+      const read = <T extends StoredRecord>(table: Table<T, string>): Promise<T[]> => {
+        const since = filter?.since ?? Dexie.minKey
+        const coll = filter?.type
+          ? table.where('[type+device_time]').between([filter.type, since], [filter.type, Dexie.maxKey], true, true)
+          : table.where('device_time').between(since, Dexie.maxKey, true, true)
+        const recent = coll.reverse()
+        return (filter?.limit ? recent.limit(filter.limit) : recent).toArray()
+      }
+      const [own, shared] = await Promise.all([read(db.records), filter?.ownOnly ? [] : read(db.shared_records)])
+      const syncRows = await db.record_sync.bulkGet(own.map((r) => r.id))
+      const mine = own.map((r, i): HaccpRecord => {
         const st = syncRows[i]?.server_time
-        return st ? { ...w, server_time: st } : w
+        return st ? { ...toWire(r), server_time: st } : toWire(r)
       })
+      if (shared.length === 0) return mine
+      const all = [...mine, ...shared.map((r): HaccpRecord => ({ ...toWire(r), server_time: r.server_time }))]
+      const desc = (a: string, b: string) => (a < b ? 1 : a > b ? -1 : 0)
+      all.sort((a, b) => desc(a.device_time, b.device_time) || desc(a.id, b.id))
+      return filter?.limit ? all.slice(0, filter.limit) : all
     },
 
     async getEstablishment(): Promise<Establishment | null> {

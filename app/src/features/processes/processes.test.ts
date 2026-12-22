@@ -193,3 +193,15 @@ describe('catalogNamesFor : fiches de Gestion proposées dans les procédés', (
     expect(catalogNamesFor('thawing', products, recipes)).toEqual(['Pain brioché'])
   })
 })
+
+describe('corrections venues d’un autre appareil', () => {
+  it('horloge en retard : la correction datée avant la saisie est quand même appliquée, la dernière de la chaîne l’emporte', () => {
+    const p = (value_c: number) => ({ product: 'Porc', value_c, in_range: true })
+    const o = rec('cooking_check', '2026-11-14T10:00:00.000Z', p(60), null, 'o')
+    const c1 = rec('correction', '2026-11-14T09:50:00.000Z', { reason: 'a', replacement: p(61) }, 'o', 'c1')
+    const c2 = rec('correction', '2026-11-14T09:40:00.000Z', { reason: 'b', replacement: p(62) }, 'c1', 'c2')
+    const [e] = buildSpotChecks([c2, c1, o])
+    expect(e.payload.value_c).toBe(62)
+    expect(e.versions).toHaveLength(3)
+  })
+})

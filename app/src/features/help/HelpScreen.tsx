@@ -50,7 +50,7 @@ export function HelpScreen({ onBack, backLabel = 'Accueil', options }: { onBack:
       </div>
 
       <p className="mt-8 text-[15px] text-fg-muted">
-        Le guide complet explique chaque écran pas à pas, avec des images. Il s’ouvre avec Internet la première fois, puis reste disponible sur l’iPad.
+        Le guide complet explique chaque écran pas à pas, avec des images. Il s’ouvre avec Internet la première fois, puis reste disponible sur l’appareil.
       </p>
     </main>
   )

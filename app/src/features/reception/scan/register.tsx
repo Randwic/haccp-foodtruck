@@ -18,5 +18,6 @@ export function registerLabelScanning(): void {
     readLabel: (photo) => import('./reader.ts').then((m) => m.readLabelPhoto(photo)),
     BarcodeScanner: LazyBarcodeScanner,
     warmUp: () => void import('./reader.ts').then((m) => m.warmUpLabelReader()).catch(() => {}),
+    cacheOffline: () => void import('./reader.ts').then((m) => m.cacheLabelReaderOffline()).catch(() => {}),
   })
 }

@@ -5,6 +5,8 @@ export type SyncLevel = 'ok' | 'pending' | 'error'
 export interface SyncView {
   level: SyncLevel
   label: string
+  /** Très court (en-tête sur téléphone) : nombre en attente, ou « Erreur ». Vide si tout va bien. */
+  short: string
   /** Raisons détaillées (affichées au toucher). */
   reasons: string[]
 }
@@ -31,14 +33,14 @@ export function describeSync(s: SyncStatus, now: number = Date.now()): SyncView 
     else if (photosFailed > 0) label = plural(photosFailed, 'photo refusée', 'photos refusées')
     else if (stale) label = `${plural(s.pending_count, 'saisie', 'saisies')} en attente > 24 h`
     else if (s.pending_count > 0) label = `${plural(s.pending_count, 'saisie', 'saisies')} en attente – erreur`
-    return { level: 'error', label, reasons }
+    return { level: 'error', label, short: 'Erreur', reasons }
   }
   if (s.pending_count > 0 || photosPending > 0) {
     if (!s.online) reasons.push('Hors-ligne : les saisies partiront au retour du réseau.')
     if (photosPending > 0 && s.pending_count > 0) reasons.push(`${plural(photosPending, 'photo', 'photos')} en attente d’envoi.`)
     const label =
       s.pending_count > 0 ? `${plural(s.pending_count, 'saisie', 'saisies')} en attente` : `${plural(photosPending, 'photo', 'photos')} en attente`
-    return { level: 'pending', label, reasons }
+    return { level: 'pending', label, short: String(s.pending_count > 0 ? s.pending_count : photosPending), reasons }
   }
-  return { level: 'ok', label: 'Tout est synchronisé', reasons }
+  return { level: 'ok', label: 'Tout est synchronisé', short: '', reasons }
 }

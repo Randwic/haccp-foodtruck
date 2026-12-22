@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Button, Tile } from '../../ui/components/index.ts'
+import { Button, Tile, TileGroup } from '../../ui/components/index.ts'
 import {
   IconChevronRight,
   IconCleaning,
@@ -53,7 +53,7 @@ const ICON = 22
 
 function SectionLabel({ id, children }: { id: string; children: string }) {
   return (
-    <h2 id={id} className="mb-3 text-[13px] font-semibold tracking-[0.06em] text-fg-subtle uppercase">
+    <h2 id={id} className="mb-2 text-[13px] sm:mb-3 font-semibold tracking-[0.06em] text-fg-subtle uppercase">
       {children}
     </h2>
   )
@@ -66,13 +66,15 @@ export interface StatusLine {
   text: string
 }
 const LINE_TONE = { danger: 'text-danger', warn: 'text-warn', ok: 'text-ok', muted: 'text-fg-subtle', accent: 'text-accent' } as const
+const TONE_RANK = { danger: 0, warn: 1, accent: 2, muted: 3, ok: 3 } as const
 
 function StatusLines({ lines }: { lines: StatusLine[] | null }) {
   if (!lines) return <span className="text-[14px] text-fg-subtle">Chargement…</span>
   return (
-    <span className="flex flex-col gap-1">
-      {lines.map((l) => (
-        <span key={l.text} className={`flex items-center gap-1.5 text-[15px] leading-snug font-semibold ${LINE_TONE[l.tone]}`}>
+    // Le plus grave d'abord ; sur téléphone, seule cette première ligne est affichée.
+    <span className="flex flex-col gap-1 max-sm:[&>span:not(:first-child)]:hidden">
+      {[...lines].sort((a, b) => TONE_RANK[a.tone] - TONE_RANK[b.tone]).map((l) => (
+        <span key={l.text} className={`flex items-center gap-1.5 text-[15px] leading-snug font-semibold max-sm:text-[14px] ${LINE_TONE[l.tone]}`}>
           {l.icon}
           {l.text}
         </span>
@@ -156,7 +158,7 @@ function RunningReminder({ kind, summary, onOpen }: { kind: TimedKind; summary: 
       type="button"
       onClick={onOpen}
       aria-label={plainSpaces(`${text} — ${summary.next.batch.product}`)}
-      className={`flex min-h-16 w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-[background-color,transform] active:scale-[0.99] active:bg-pressed sm:px-5 ${cls}`}
+      className={`flex min-h-16 w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-[background-color,transform] active:scale-[0.99] active:bg-pressed max-sm:min-h-13 max-sm:py-2 sm:px-5 ${cls}`}
     >
       {u === 'overdue' ? <IconError size={22} className={`shrink-0 ${iconCls}`} /> : <IconTimer size={22} className={`shrink-0 ${iconCls}`} />}
       <span className="min-w-0 flex-1 text-[16px] text-fg">
@@ -228,7 +230,7 @@ function oilLines(s: OilSummary | null, statuses: readonly VatStatus[]): StatusL
   const lines = missingLine(s.missingActions)
   for (const v of statuses) {
     if (v.level !== 'out' && v.level !== 'warn') continue
-    const value = v.lastCheck ? ` (${formatPercent(v.lastCheck.payload.polar_percent)})` : ''
+    const value = v.lastCheck ? ` (${formatPercent(v.lastCheck.payload.polar_percent).replace(' ', '\u00a0')})` : ''
     if (v.level === 'out' && v.missingActions.length === 0) lines.push({ tone: 'danger', icon: <IconError size={17} className="shrink-0" />, text: `${v.vat.name} hors limite${value}` })
     else if (v.level === 'warn') lines.push({ tone: 'warn', icon: <IconWarn size={17} className="shrink-0" />, text: `${v.vat.name} à surveiller${value}` })
   }
@@ -267,6 +269,28 @@ function documentLines(r: DocumentReminders | null): StatusLine[] {
   return lines
 }
 
+/** Module à traiter aujourd'hui (DLC, nettoyage, huiles…) : repris en haut de l'accueil, avec sa ligne la plus grave. */
+function DueReminder({ title, lines, onOpen }: { title: string; lines: StatusLine[]; onOpen: () => void }) {
+  const danger = tileTone(lines) === 'danger'
+  const urgent = lines.filter((l) => l.tone === 'danger' || l.tone === 'warn')
+  const text = urgent.map((l) => l.text).join(', ')
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={plainSpaces(`À faire, ${title} — ${text}`)}
+      className={`flex min-h-16 w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-[background-color,transform] active:scale-[0.99] active:bg-pressed max-sm:min-h-13 max-sm:py-2 sm:px-5 ${danger ? 'border-danger/45 bg-danger-soft' : 'border-warn/45 bg-warn-soft'}`}
+    >
+      {danger ? <IconError size={22} className="shrink-0 text-danger" /> : <IconWarn size={22} className="shrink-0 text-warn" />}
+      <span className="min-w-0 flex-1 text-[16px] text-fg">
+        <span className="font-semibold">{title}</span>
+        <span className="text-fg-muted"> — {text}</span>
+      </span>
+      <IconChevronRight size={20} className="shrink-0 text-fg-subtle" />
+    </button>
+  )
+}
+
 /** Rappels des checklists (ouverture, fermeture, nuisibles) : ambre si en retard. */
 function ChecklistReminder({ status, onOpen }: { status: CleaningStatus['summary']['checklists'][number]; onOpen: () => void }) {
   const late = status.state === 'late' || status.state === 'overdue'
@@ -275,7 +299,7 @@ function ChecklistReminder({ status, onOpen }: { status: CleaningStatus['summary
       type="button"
       onClick={onOpen}
       aria-label={plainSpaces(`Checklist ${status.checklist.name} — ${status.label}`)}
-      className={`flex min-h-16 w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-[background-color,transform] active:scale-[0.99] active:bg-pressed sm:px-5 ${late ? 'border-warn/45 bg-warn-soft' : 'border-line bg-surface shadow-card'}`}
+      className={`flex min-h-16 w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-[background-color,transform] active:scale-[0.99] active:bg-pressed max-sm:min-h-13 max-sm:py-2 sm:px-5 ${late ? 'border-warn/45 bg-warn-soft' : 'border-line bg-surface shadow-card'}`}
     >
       <IconChecklist size={22} className={`shrink-0 ${late ? 'text-warn' : 'text-accent'}`} />
       <span className="min-w-0 flex-1 text-[16px] text-fg">
@@ -345,12 +369,22 @@ export function TodayScreen({ onOpenSystemTest, onOpenHelp, onOpenManagement, on
         ? { tone: 'ok', icon: <IconOk size={17} className="shrink-0" />, text: `Aujourd’hui : ${journalToday.payload.location}` }
         : { tone: 'muted', icon: <IconLocation size={17} className="shrink-0" />, text: 'Pas encore rempli aujourd’hui' }]
     : null
-  const reminders = pause ? [] : (cleaningStatus?.summary.checklists ?? [])
+  const reminders = pause || !onOpenCleaning ? [] : (cleaningStatus?.summary.checklists ?? [])
+  const running = !!(processes?.cooling.next || processes?.reheating.next)
+  // Les checklists ont déjà leur propre ligne : le nettoyage n'est repris que pour ses tâches en retard.
+  const m = cleaningStatus?.summary
+  const dueModules = [
+    { title: 'Étiquettes DLC', lines: labels, onOpen: onOpenLabels },
+    { title: 'Nettoyage', lines: m && m.late + m.overdue > 0 ? (cleaning ?? []).filter((l) => !l.text.includes('checklist')) : null, onOpen: onOpenCleaning && (() => onOpenCleaning()) },
+    { title: 'Huiles de friture', lines: oil, onOpen: onOpenOil },
+    { title: 'Thermomètres', lines: thermometer, onOpen: onOpenThermometer },
+    { title: 'Documents', lines: documents, onOpen: onOpenDocuments },
+  ].flatMap((d) => (d.lines && d.onOpen && tileTone(d.lines) ? [{ title: d.title, lines: d.lines, onOpen: d.onOpen }] : []))
   const processMissing = processes ? processes.cooling.missingActions + processes.reheating.missingActions + processes.spot.missingActions : 0
 
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-10 sm:px-6 sm:pt-8">
-      <h1 className="mb-6 text-[28px] leading-tight font-bold tracking-[-0.02em] text-fg sm:text-[32px]">Aujourd’hui</h1>
+    <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-10 sm:px-6 sm:pt-8">
+      <h1 className="mb-4 text-[28px] max-sm:text-[24px] sm:mb-6 leading-tight font-bold tracking-[-0.02em] text-fg sm:text-[32px]">Aujourd’hui</h1>
 
       {pause && (
         <div role="status" className="mb-4 flex items-start gap-3 rounded-2xl border border-line bg-surface px-4 py-3.5 shadow-card sm:px-5">
@@ -362,13 +396,15 @@ export function TodayScreen({ onOpenSystemTest, onOpenHelp, onOpenManagement, on
         </div>
       )}
       {(onStartService || onEndService) && (
-        <section aria-label="Début et fin de service" className="mb-4 grid gap-3 sm:grid-cols-2">
+        <section aria-label="Début et fin de service" className="mb-4">
+          <TileGroup className="sm:grid-cols-2">
           {onStartService && (
             <Tile layout="row" title="Je commence mon service" icon={<IconServiceStart size={ICON} />} description="Ce qu’il y a à faire en arrivant, case par case" onClick={onStartService} />
           )}
           {onEndService && (
             <Tile layout="row" title="Je termine mon service" icon={<IconServiceEnd size={ICON} />} description="Fermeture, nettoyage, produits à jeter" onClick={onEndService} />
           )}
+          </TileGroup>
         </section>
       )}
       {pause === null && <AlertsPanel onOpenTemperatures={onOpenTemperatures} onOpenProcess={onOpenProcess} />}
@@ -393,24 +429,23 @@ export function TodayScreen({ onOpenSystemTest, onOpenHelp, onOpenManagement, on
         </div>
       )}
 
-      {processes && (processes.cooling.next || processes.reheating.next) && (
-        <section aria-label="Lots en cours" className="mb-4 grid gap-3 md:grid-cols-2">
-          <RunningReminder kind="cooling" summary={processes.cooling} onOpen={() => onOpenProcess('cooling')} />
-          <RunningReminder kind="reheating" summary={processes.reheating} onOpen={() => onOpenProcess('reheating')} />
-        </section>
-      )}
-
-      {onOpenCleaning && reminders.length > 0 && (
-        <section aria-label="Checklists à faire" className="mb-4 grid gap-3 md:grid-cols-2">
-          {reminders.map((r) => (
-            <ChecklistReminder key={r.checklist.id} status={r} onOpen={() => onOpenCleaning(r.checklist.id)} />
-          ))}
+      {(running || reminders.length > 0 || dueModules.length > 0) && (
+        <section aria-labelledby="todo-title" className="mt-5 mb-4">
+          <SectionLabel id="todo-title">À faire maintenant</SectionLabel>
+          <div className="grid gap-2 sm:gap-3 md:grid-cols-2">
+            {processes && <RunningReminder kind="cooling" summary={processes.cooling} onOpen={() => onOpenProcess('cooling')} />}
+            {processes && <RunningReminder kind="reheating" summary={processes.reheating} onOpen={() => onOpenProcess('reheating')} />}
+            {onOpenCleaning && reminders.map((r) => <ChecklistReminder key={r.checklist.id} status={r} onOpen={() => onOpenCleaning(r.checklist.id)} />)}
+            {dueModules.map((m) => (
+              <DueReminder key={m.title} title={m.title} lines={m.lines} onOpen={m.onOpen} />
+            ))}
+          </div>
         </section>
       )}
 
       <section aria-labelledby="modules-title" className="mt-6">
         <SectionLabel id="modules-title">Registres HACCP</SectionLabel>
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <TileGroup className="sm:grid-cols-2 lg:grid-cols-4">
           <Tile
             title="Températures"
             icon={<IconTemperature size={ICON} />}
@@ -544,12 +579,12 @@ export function TodayScreen({ onOpenSystemTest, onOpenHelp, onOpenManagement, on
           ) : (
             <Tile title="Documents & PMS" icon={<IconDocuments size={ICON} />} description="Réservé au gérant" disabled />
           )}
-        </div>
+        </TileGroup>
       </section>
 
-      <section aria-labelledby="tools-title" className="mt-8">
+      <section aria-labelledby="tools-title" className="mt-6 sm:mt-8">
         <SectionLabel id="tools-title">Outils</SectionLabel>
-        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
+        <TileGroup className="sm:grid-cols-2">
           {onOpenManagement && (
             <Tile layout="row" title="Gestion" icon={<IconSliders size={ICON} />} description="Équipements, équipe, produits, nettoyage, réglages" onClick={onOpenManagement} />
           )}
@@ -560,7 +595,7 @@ export function TodayScreen({ onOpenSystemTest, onOpenHelp, onOpenManagement, on
             <Tile layout="row" title="Aide et guide" icon={<IconHelp size={ICON} />} description="Quoi faire, et quand : jour, semaine, mois" onClick={onOpenHelp} />
           )}
           <Tile layout="row" title="Test d’enregistrement" icon={<IconSystemTest size={ICON} />} description="Vérifier saisie et synchro" onClick={onOpenSystemTest} />
-        </div>
+        </TileGroup>
       </section>
 
       <p className="mt-10 max-w-3xl text-[13px] leading-relaxed text-fg-subtle">

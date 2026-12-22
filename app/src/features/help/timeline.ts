@@ -41,7 +41,7 @@ export function helpTimeline(o: HelpOptions = {}): HelpPeriod[] {
         ? `Tant que le camion n’est pas ouvert, l’application ne lance aucune alerte et met les rappels en pause. Vous pouvez faire des saisies d’essai.`
         : 'À faire une fois, avant le premier service.',
       steps: [
-        { when: 'Une fois', what: 'Installer l’application sur l’iPad (Safari › Partager › Sur l’écran d’accueil), puis toujours l’ouvrir depuis son icône', where: 'Bandeau « Comment faire ? »' },
+        { when: 'Une fois', what: 'Installer l’application (Safari › Partager › Sur l’écran d’accueil), puis toujours l’ouvrir depuis son icône', where: 'Bandeau « Comment faire ? »' },
         { when: 'Une fois', what: 'Vérifier les équipements froids, les produits (durée après ouverture), les recettes et l’équipe', where: 'Gestion (gérant)' },
         { when: 'Une fois', what: 'Ranger la déclaration DDPP, l’attestation de formation hygiène et les contrats d’entretien', where: 'Documents & PMS › Documents (gérant)' },
         { when: 'Une fois', what: 'Faire et enregistrer le Plan de Maîtrise Sanitaire (PMS)', where: 'Documents & PMS › Plan (PMS) (gérant)' },
@@ -119,7 +119,7 @@ export function helpTimeline(o: HelpOptions = {}): HelpPeriod[] {
 
 /** Ce que l'application fait toute seule (rien à faire). */
 export const AUTOMATIC: readonly string[] = [
-  'Chaque saisie est enregistrée tout de suite sur l’iPad, même sans Internet, puis envoyée au serveur dès qu’il y a du réseau.',
+  'Chaque saisie est enregistrée tout de suite sur l’appareil, même sans Internet, puis envoyée au serveur dès qu’il y a du réseau.',
   'Le serveur est sauvegardé chaque nuit (registres, photos et réglages).',
   'À chaque ouverture, l’application vérifie s’il existe une nouvelle version et propose « Mettre à jour ».',
   'Après l’ouverture du camion : alerte si un relevé est oublié, un procédé pas clôturé ou une action corrective manquante, même application fermée (notifications activées).',

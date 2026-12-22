@@ -17,9 +17,9 @@ select tests.throws('non-gérant n''ajoute pas de document', 'authenticated', te
 select tests.exec_as('authenticated', tests.manager_uid(), $q$
   insert into public.documents (id, title, category, file_path, mime_type, size_bytes, issued_on, valid_until, notes) values
     ('00000000-0000-4000-8000-000000000701', 'PMS v1', 'pms', '00000000-0000-4000-8000-000000000701.pdf', 'application/pdf', 123456, '2026-01-10', null, null),
-    ('00000000-0000-4000-8000-000000000702', 'Formation hygiène Alice', 'training', '00000000-0000-4000-8000-000000000702.jpg', 'image/jpeg', 2000000, '2024-01-01', (current_date + 10), 'Attestation'),
-    ('00000000-0000-4000-8000-000000000703', 'Contrat dératisation', 'pest_control', '00000000-0000-4000-8000-000000000703.png', 'image/png', 10000000, null, (current_date - 3), ''),
-    ('00000000-0000-4000-8000-000000000704', 'Analyse labo', 'lab_analysis', '00000000-0000-4000-8000-000000000704.webp', 'image/webp', 1, null, (current_date + 400), null)
+    ('00000000-0000-4000-8000-000000000702', 'Formation hygiène Alice', 'training', '00000000-0000-4000-8000-000000000702.jpg', 'image/jpeg', 2000000, '2024-01-01', ((now() at time zone 'Europe/Paris')::date + 10), 'Attestation'),
+    ('00000000-0000-4000-8000-000000000703', 'Contrat dératisation', 'pest_control', '00000000-0000-4000-8000-000000000703.png', 'image/png', 10000000, null, ((now() at time zone 'Europe/Paris')::date - 3), ''),
+    ('00000000-0000-4000-8000-000000000704', 'Analyse labo', 'lab_analysis', '00000000-0000-4000-8000-000000000704.webp', 'image/webp', 1, null, ((now() at time zone 'Europe/Paris')::date + 400), null)
 $q$);
 select tests.assert_eq(tests.value_as('authenticated', tests.manager_uid(), 'select count(*) from public.documents'), '4', 'gérant ajoute et lit les documents (4 formats)');
 select tests.assert_eq(tests.value_as('authenticated', tests.user_uid(), 'select count(*) from public.documents'), '0', 'non-gérant ne voit aucun document');

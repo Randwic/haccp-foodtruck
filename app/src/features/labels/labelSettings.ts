@@ -42,7 +42,8 @@ export function useLabelHeightMm(): number {
   )
 }
 
-// Étiquettes marquées « épuisées » sur cet appareil (retirées de la liste des échéances, sans perte au registre).
+// Étiquettes marquées « épuisées » avant le 23/12/2026 : gardées sur l'appareil seulement. Les nouvelles vont au
+// registre (type label_used) ; cette liste est encore lue pour que les anciennes ne réapparaissent pas.
 const DONE_KEY = 'haccp.labels.consumed'
 export function getConsumed(): Set<string> {
   try {
@@ -51,14 +52,4 @@ export function getConsumed(): Set<string> {
   } catch {
     return new Set()
   }
-}
-export function markConsumed(id: string): Set<string> {
-  const s = getConsumed()
-  s.add(id)
-  try {
-    localStorage.setItem(DONE_KEY, JSON.stringify([...s].slice(-500)))
-  } catch {
-    /* sans importance */
-  }
-  return s
 }

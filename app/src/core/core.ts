@@ -439,10 +439,12 @@ export function createCore(options: CoreOptions): Core {
   }
 
   /** Une passe complète push puis pull. Renvoie true si réussie. */
-  async function syncOnce(): Promise<boolean> {
+  async function syncOnce(force = false): Promise<boolean> {
     const device = await db.device.get('self')
     if (!device) return true
-    if (await db.getMeta('revoked', false)) return false
+    // Après un refus du jeton : plus d'essai automatique, sauf à l'ouverture de l'app ou à la demande. Un refus peut
+    // être passager (serveur mal réglé, réseau d'un tiers) : sans cela, les saisies resteraient bloquées pour toujours.
+    if (!force && (await db.getMeta('revoked', false))) return false
     try {
       await pushAll(device)
       await pullOnce(device)
@@ -452,6 +454,7 @@ export function createCore(options: CoreOptions): Core {
       nextAttemptAt = 0
       await db.setMeta('last_success_at', now().toISOString())
       await db.setMeta('last_error', null)
+      await db.setMeta('revoked', false)
       return true
     } catch (e) {
       if (disposed) return false
@@ -472,7 +475,7 @@ export function createCore(options: CoreOptions): Core {
     }
   }
 
-  function runExclusive(): Promise<void> {
+  function runExclusive(force: boolean): Promise<void> {
     if (running) {
       rerun = true // une saisie arrivée pendant la synchro sera envoyée juste après
       return running
@@ -482,7 +485,7 @@ export function createCore(options: CoreOptions): Core {
         let ok: boolean
         do {
           rerun = false
-          ok = await syncOnce()
+          ok = await syncOnce(force)
         } while (rerun && ok && !disposed)
       } catch (e) {
         if (!disposed) console.error('sync', e)
@@ -502,7 +505,7 @@ export function createCore(options: CoreOptions): Core {
       scheduleRetry()
       return running ?? Promise.resolve()
     }
-    return runExclusive()
+    return runExclusive(reason === 'visible' || reason === 'manual')
   }
 
   // --- Écouteurs et minuteries ---

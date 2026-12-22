@@ -320,6 +320,14 @@ export interface WeekReviewPayload {
   comment?: string // 0..300
 }
 
+/**
+ * « Épuisé » — type 'label_used' : le produit étiqueté a été entièrement utilisé, son échéance n'est plus suivie.
+ * `label_id` = étiquette d'origine ('label_printed').
+ */
+export interface LabelUsedPayload {
+  label_id: string
+}
+
 // ───────────────────────────── Lot 6 : capteurs & alertes ─────────────────────────────
 
 export type SensorVendor = 'shelly_ht' | 'thermoworks_node' | 'tempstick' | 'generic'

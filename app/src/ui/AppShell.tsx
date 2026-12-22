@@ -5,6 +5,7 @@ import type { DeviceInfo } from '../core/api.ts'
 import { LockScreen } from '../features/lock/LockScreen.tsx'
 import { SetupFlow } from '../features/setup/SetupFlow.tsx'
 import { TemperaturesScreen } from '../features/temperatures/TemperaturesScreen.tsx'
+import { receptionExtensions } from '../features/reception/extensions.ts'
 import { ReceptionScreen } from '../features/reception/ReceptionScreen.tsx'
 import { CookingScreen } from '../features/processes/CookingScreen.tsx'
 import { DeadlineWatcher } from '../features/processes/DeadlineWatcher.tsx'
@@ -128,6 +129,14 @@ export function AppShell() {
 
   const lock = useCallback(() => core.lock(), [core])
   useAutoLock(settings?.auto_lock_minutes ?? DEFAULT_AUTO_LOCK_MINUTES, lock, enrolled && staff !== null)
+
+  // Un peu après l'ouverture, pour ne pas gêner la première synchro.
+  const unlocked = enrolled && staff !== null
+  useEffect(() => {
+    if (!unlocked) return
+    const t = setTimeout(() => receptionExtensions().cacheOffline?.(), 10_000)
+    return () => clearTimeout(t)
+  }, [unlocked])
 
   const tz = establishment?.timezone
 

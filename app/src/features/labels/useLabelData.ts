@@ -7,7 +7,7 @@ import { buildThawBatches, type ThawBatch } from '../processes/entries.ts'
 import { buildReceptions, buildWastes, type ReceptionEntry } from '../reception/model.ts'
 import { DEFAULT_TIMEZONE } from '../temperatures/schedule.ts'
 import { getConsumed } from './labelSettings.ts'
-import { buildLabels, dueItems, LABEL_RECEPTION_DAYS, LABEL_RECORD_TYPES, summarizeDue, type DueSummary, type LabelEntry } from './model.ts'
+import { buildLabels, dueItems, LABEL_RECEPTION_DAYS, LABEL_RECORD_TYPES, summarizeDue, usedLabelIds, type DueSummary, type LabelEntry } from './model.ts'
 
 /** Étiquettes suivies : imprimées depuis 32 jours, ou dont la date limite n'est pas passée depuis plus de 32 jours. */
 export const LABEL_LOAD_DAYS = 32
@@ -16,6 +16,7 @@ const LABEL_LIFE_DAYS = 3 * 366 + LABEL_LOAD_DAYS
 export const LABEL_HISTORY_DAYS = 7
 const LOAD_DAYS: Record<(typeof LABEL_RECORD_TYPES)[number], number> = {
   label_printed: LABEL_LIFE_DAYS,
+  label_used: LABEL_LIFE_DAYS,
   waste: LABEL_LIFE_DAYS,
   correction: LABEL_LIFE_DAYS,
   reception: LABEL_RECEPTION_DAYS,
@@ -29,6 +30,8 @@ export interface LabelData {
   recipes: Recipe[]
   staff: StaffMember[]
   labels: LabelEntry[]
+  /** Étiquettes déclarées « épuisées » au registre. */
+  used: Set<string>
   /** Toutes les étiquettes d'ouverture relues (au moins la période des achats) : un achat déjà ouvert n'est plus proposé. */
   openingLabels: LabelEntry[]
   receptions: ReceptionEntry[]
@@ -61,6 +64,7 @@ export function useLabelData() {
         recipes,
         staff,
         labels: allLabels.filter((l) => Date.parse(l.time) >= sinceMs || Date.parse(l.payload.dlc_at) >= sinceMs),
+        used: usedLabelIds(records),
         openingLabels: allLabels.filter((l) => l.payload.kind === 'opened'),
         receptions: buildReceptions(records),
         thaws: buildThawBatches(records),
@@ -73,22 +77,30 @@ export function useLabelData() {
 
   useEffect(() => {
     void reload()
-    return core.onSyncStatusChange(() => {
-      void reload()
+    // Une synchro envoie plusieurs signaux d'affilée : une seule relecture pour tous.
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const off = core.onSyncStatusChange(() => {
+      timer ??= setTimeout(() => {
+        timer = null
+        void reload()
+      }, 300)
     })
+    return () => {
+      off()
+      if (timer) clearTimeout(timer)
+    }
   }, [core, reload])
 
   return { data, error, reload }
 }
 
-/** Données + échéances (accueil, écran du module). `consumedVersion` force la relecture des « épuisés ». */
-export function useLabelStatus(tickMs = 60_000, consumedVersion = 0) {
+/** Données + échéances (accueil, écran du module). */
+export function useLabelStatus(tickMs = 60_000) {
   const { data, error, reload } = useLabelData()
   const now = useNow(tickMs)
   const due = useMemo(() => {
-    void consumedVersion
-    return data ? dueItems(data.labels, now, data.timeZone, getConsumed()) : null
-  }, [data, now, consumedVersion])
+    return data ? dueItems(data.labels, now, data.timeZone, new Set([...data.used, ...getConsumed()])) : null
+  }, [data, now])
   const summary = useMemo<DueSummary | null>(() => (due ? summarizeDue(due) : null), [due])
   return { data, error, reload, now, due, summary }
 }

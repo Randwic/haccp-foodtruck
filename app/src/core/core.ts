@@ -587,7 +587,8 @@ export function createCore(options: CoreOptions): Core {
       const ref = staff && staff.active ? staff : { pin_salt: 'AAAAAAAAAAAAAAAAAAAAAA==', pin_hash: '' }
       const ok = (await verifyPin(pin, ref)) && !!staff && staff.active
       if (ok && staff) {
-        await db.pin_attempts.put({ staff_id: staffId, failures: 0, locked_until: null })
+        // Rien à remettre à zéro le plus souvent : on évite d'attendre une écriture sur l'appareil pour ouvrir.
+        if (attempts && (attempts.failures > 0 || attempts.locked_until)) await db.pin_attempts.put({ staff_id: staffId, failures: 0, locked_until: null })
         setSession({ staff, lastActivity: now().getTime() })
         return { ok: true, staff }
       }

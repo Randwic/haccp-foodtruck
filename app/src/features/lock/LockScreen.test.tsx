@@ -25,6 +25,32 @@ describe('Écran de verrouillage', () => {
     expect(screen.getByRole('button', { name: /Verrouiller/ })).toBeInTheDocument()
   })
 
+  it('au doigt : chiffres pris dès l’appui, une seule fois, et ouverture sans toucher ✓ au 6e chiffre', async () => {
+    const core = createFakeCore({ enrolled: true })
+    const unlock = vi.spyOn(core, 'unlock')
+    renderWithCore(core)
+    fireEvent.click(await screen.findByRole('radio', { name: /Gérant/ }))
+    const tap = (d: string) => {
+      const key = screen.getByRole('button', { name: d })
+      fireEvent.pointerDown(key, { pointerType: 'touch' })
+      return () => {
+        fireEvent.pointerUp(key, { pointerType: 'touch' })
+        fireEvent.click(key, { detail: 1 })
+      }
+    }
+    const release = tap('1')
+    expect(screen.getByLabelText('1 chiffre saisi')).toBeInTheDocument()
+    release()
+    expect(screen.getByLabelText('1 chiffre saisi')).toBeInTheDocument()
+    for (const d of '2345') tap(d)()
+    const last = tap('6')
+    expect(unlock).not.toHaveBeenCalled() // seulement au lever du doigt
+    last()
+    expect(unlock).toHaveBeenCalledTimes(1)
+    expect(unlock).toHaveBeenCalledWith(expect.any(String), '123456')
+    expect(await screen.findByRole('heading', { name: 'Aujourd’hui' })).toBeInTheDocument()
+  })
+
   it('annonce « PIN incorrect » et vide la saisie', async () => {
     const vibrate = vi.fn()
     Object.defineProperty(navigator, 'vibrate', { value: vibrate, configurable: true })

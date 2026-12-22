@@ -61,7 +61,7 @@ export function ReviewTab({ manager, timeZone, onSignIn }: { manager: ManagerApi
       {data?.source === 'device' && (
         <div className="mb-5">
           <Notice tone="info">
-            Bilan fait avec les saisies de cet appareil seulement.{' '}
+            Bilan fait avec les saisies présentes sur cet appareil seulement.{' '}
             {onSignIn && (
               <button type="button" className="font-semibold text-accent underline" onClick={onSignIn}>
                 Se connecter pour tout le registre

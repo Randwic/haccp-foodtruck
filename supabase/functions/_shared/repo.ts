@@ -2,7 +2,7 @@
 //  - _adapters/supabase_repo.ts (Deno, supabase-js, service_role) en production ;
 //  - _shared/memory_repo.ts (en mémoire) pour les tests Vitest.
 import type { Alert, AlertKind, Checklist, CleaningTask, Product, Recipe, Sensor, Supplier } from '../../../shared/payloads.ts'
-import type { Equipment, EquipmentKind, Establishment, Settings, StaffMember, Threshold } from '../../../shared/types.ts'
+import type { Equipment, EquipmentKind, Establishment, HaccpRecord, Settings, StaffMember, Threshold } from '../../../shared/types.ts'
 
 export interface DeviceRow {
   id: string
@@ -152,6 +152,16 @@ export interface PullRepo extends DeviceAuthRepo {
   listSensors(since: string | null): Promise<Sensor[]>
   /** Alertes ouvertes (resolved_at null) ∪ alertes modifiées depuis since (updated_at ≥ since). */
   listAlerts(since: string | null): Promise<Alert[]>
+  /**
+   * Saisies des autres appareils, hors quarantaine, reçues depuis `since` puis strictement après `after`,
+   * triées par (server_time, id). `position` : server_time à la précision de la base (microsecondes).
+   */
+  listRecordsFromOthers(deviceId: string, since: string, after: RecordPosition | null, limit: number): Promise<{ record: HaccpRecord; position: string }[]>
+}
+
+export interface RecordPosition {
+  server_time: string
+  id: string
 }
 
 // ───────────────────────────── Lot 6 : capteurs, alertes, Web Push ─────────────────────────────

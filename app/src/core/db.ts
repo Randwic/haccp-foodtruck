@@ -28,6 +28,9 @@ export interface DeviceRow {
 /** Enregistrement tel que stocké localement : exactement les champs hachés + le hash. */
 export type StoredRecord = Omit<HaccpRecord, 'server_time'>
 
+/** Saisie faite sur un autre appareil, déjà reçue par le serveur. */
+export type SharedRecord = StoredRecord & { server_time: string }
+
 export type SyncState = 'pending' | 'accepted' | 'rejected'
 
 export interface RecordSyncRow {
@@ -85,6 +88,8 @@ export interface PhotoRow {
 /** Métadonnées diverses (clé/valeur). */
 export interface MetaMap {
   since: string | null
+  /** Dernière heure serveur jusqu'où les saisies des autres appareils ont été reçues. */
+  records_since: string | null
   last_success_at: string | null
   last_error: string | null
   /** Synchro arrêtée suite à un 401 / device_revoked (jusqu'à un nouvel enrôlement). */
@@ -118,6 +123,9 @@ export class CoreDb extends Dexie {
   checklists!: Table<Checklist, string>
   // Version 5 (lot 6) : alertes calculées par le serveur (copie locale, remplacée à chaque sync-pull).
   alerts!: Table<Alert, string>
+  // Version 6 : saisies reçues des autres appareils. À part du registre local : elles ne sont jamais renvoyées
+  // et n'entrent pas dans la chaîne de cet appareil. Le registre du serveur fait foi.
+  shared_records!: Table<SharedRecord, string>
 
   constructor(name: string) {
     super(name)
@@ -173,6 +181,12 @@ export class CoreDb extends Dexie {
       .upgrade(async (tx) => {
         await tx.table('meta').put({ key: 'since', value: null })
       })
+    // Version 6 : table des saisies des autres appareils, et index (type, heure) pour relire un seul type.
+    // Aucun enregistrement du registre n'est touché.
+    this.version(6).stores({
+      records: '&id, &[device_id+device_seq], type, device_time, [type+device_time]',
+      shared_records: '&id, device_time, [type+device_time]',
+    })
     // Garde-fou : toute tentative de réécriture ou de suppression d'un enregistrement échoue,
     // même si un futur code l'essayait par erreur (put sur un id existant, update, delete).
     this.records.hook('updating', () => {

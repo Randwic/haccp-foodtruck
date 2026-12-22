@@ -93,7 +93,7 @@ export function ControlTab({ manager, timeZone, onSignIn }: { manager: ManagerAp
     try {
       if (data.source === 'server' && manager) setIntegrity({ report: await manager.verifyIntegrity(), source: 'server' })
       else {
-        const local = await core.listRecords()
+        const local = await core.listRecords({ ownOnly: true }) // chaîne de cet appareil
         setIntegrity({ report: await verifyChains(local, data.refs.deviceName, { complete: false }), source: 'device' })
       }
     } catch (e) {
@@ -199,9 +199,9 @@ export function ControlTab({ manager, timeZone, onSignIn }: { manager: ManagerAp
             <div className="flex flex-wrap items-start gap-4 rounded-2xl border border-warn/35 bg-warn-soft p-4 sm:p-5">
               <IconOffline size={22} className="mt-0.5 shrink-0 text-warn" />
               <div className="min-w-0 flex-1 basis-48 text-[16px] text-fg">
-                <p className="font-semibold">Saisies de cet appareil seulement.</p>
+                <p className="font-semibold">Saisies présentes sur cet appareil seulement.</p>
                 <p className="text-fg-muted">
-                  {data.fallbackReason ?? 'Sans connexion gérant, l’application ne lit que ce qui a été saisi sur cet appareil.'} Connectez-vous pour inclure tout le registre (tous les appareils) et les documents.
+                  {data.fallbackReason ?? 'Sans connexion gérant, l’application ne lit que les saisies de cet appareil et celles déjà reçues des autres.'} Connectez-vous pour inclure tout le registre (tous les appareils) et les documents.
                 </p>
               </div>
               {onSignIn && <Button variant="secondary" onClick={onSignIn}>Se connecter</Button>}

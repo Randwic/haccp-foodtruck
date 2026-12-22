@@ -38,7 +38,7 @@ export async function buildRecallPdf(input: RecallPdfInput, fonts: LabelFonts): 
   pdf.cover('Fiche de rappel produit', `${name} — ${what}`, [
     ['Recherche', what],
     ['Édition', edited.replace(/^Édité le /, '')],
-    ['Source des données', input.source === 'server' ? 'Registre complet du serveur (tous les appareils)' : 'Saisies de cet appareil seulement (pas de connexion au serveur)'],
+    ['Source des données', input.source === 'server' ? 'Registre complet du serveur (tous les appareils)' : 'Saisies présentes sur cet appareil seulement (pas de connexion au serveur)'],
     ['Résultat', `${r.receptions.length} achat(s) / réception(s), ${r.labels.length} étiquette(s), ${r.wastes.length} produit(s) jeté(s)`],
   ])
   if (r.lotsFound.length) pdf.paragraph(`Lots reçus avec ce code-barres : ${r.lotsFound.join(', ')}.`)

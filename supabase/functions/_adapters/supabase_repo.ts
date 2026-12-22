@@ -2,7 +2,7 @@
 // Seul endroit (avec les index.ts) qui dépend de Deno / npm. Non couvert par Vitest.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import type { Alert, Checklist, ChecklistItem, CleaningTask, Product, Recipe, Sensor, Supplier } from '../../../shared/payloads.ts'
-import type { Equipment, EquipmentKind, Establishment, Settings, StaffMember, Threshold } from '../../../shared/types.ts'
+import type { Equipment, EquipmentKind, Establishment, HaccpRecord, Settings, StaffMember, Threshold } from '../../../shared/types.ts'
 import { jsonLogger, parseAllowedOrigins, type HttpEnv } from '../_shared/http.ts'
 import { classifyDbError } from '../_shared/repo.ts'
 import type {
@@ -19,6 +19,7 @@ import type {
   PullRepo,
   PushRepo,
   QuarantineReason,
+  RecordPosition,
   StoredRecord,
 } from '../_shared/repo.ts'
 
@@ -293,6 +294,33 @@ export class SupabaseRepo implements PushRepo, PullRepo, EnrollRepo, HealthRepo,
       for (const a of changed.data ?? []) byId.set(a.id, mapAlert(a))
     }
     return [...byId.values()]
+  }
+  async listRecordsFromOthers(deviceId: string, since: string, after: RecordPosition | null, limit: number): Promise<{ record: HaccpRecord; position: string }[]> {
+    let q = this.db
+      .from('records')
+      .select('id, type, payload, author_id, device_id, device_seq, device_time, prev_hash, hash, supersedes_id, server_time')
+      .neq('device_id', deviceId)
+      .is('quarantine_reason', null)
+      .gte('server_time', since)
+    if (after) q = q.or(`server_time.gt."${after.server_time}",and(server_time.eq."${after.server_time}",id.gt.${after.id})`)
+    const { data, error } = await q.order('server_time').order('id').limit(limit)
+    if (error) throw new DbError('records.list_others', error)
+    return (data ?? []).map((r) => ({
+      position: String(r.server_time),
+      record: {
+        id: r.id,
+        type: r.type,
+        payload: r.payload,
+        author_id: r.author_id,
+        device_id: r.device_id,
+        device_seq: Number(r.device_seq),
+        device_time: isoReq(r.device_time),
+        prev_hash: r.prev_hash,
+        supersedes_id: r.supersedes_id,
+        hash: r.hash,
+        server_time: isoReq(r.server_time),
+      },
+    }))
   }
 
   // ---- enrôlement ----

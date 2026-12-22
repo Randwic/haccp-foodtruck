@@ -69,7 +69,7 @@ export async function buildControlPdf(input: ControlPdfInput, fonts: LabelFonts)
       'Source des données',
       input.source === 'server'
         ? `Registre complet du serveur (${input.deviceCount} appareil${input.deviceCount > 1 ? 's' : ''})${report.totals.pending ? `, plus ${report.totals.pending} saisie(s) de cet appareil pas encore envoyée(s)` : ''}`
-        : 'Saisies enregistrées sur cet appareil (pas de connexion au serveur au moment de l’édition)',
+        : 'Saisies présentes sur cet appareil, dont celles déjà reçues des autres (pas de connexion au serveur au moment de l’édition)',
     ],
     ['Intégrité du registre', integritySummary(input.integrity, input.source)],
   ])

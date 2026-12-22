@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { SyncPullResponse } from '../../../shared/types.ts'
+import type { SyncPullResponse, SyncRecordsResponse } from '../../../shared/types.ts'
 import type { MemoryRepo } from './memory_repo.ts'
-import { createSyncPullHandler, PULL_OVERLAP_MS } from './sync_pull.ts'
+import { createSyncPullHandler, processRecordsPull, parseCursor, PULL_OVERLAP_MS } from './sync_pull.ts'
 import {
   CHECKLIST_ID,
   CLEANING_TASK_ID,
@@ -233,5 +233,68 @@ describe('sync-pull', () => {
   })
   it('405 en POST', async () => {
     expect((await handler(new Request('https://fn.example/sync-pull', { method: 'POST' }))).status).toBe(405)
+  })
+})
+
+describe('sync-pull?records=1 : saisies des autres appareils', () => {
+  const OTHER = '00000000-0000-4000-8000-0000000000d9'
+  const add = (n: number, server_time: string, over: Record<string, unknown> = {}) =>
+    repo.records.push({
+      id: `00000000-0000-4000-8000-0000000009${String(n).padStart(2, '0')}`,
+      type: 'temperature_check',
+      payload: { value_c: n },
+      author_id: STAFF_ID,
+      device_id: OTHER,
+      device_seq: n + 1,
+      device_time: server_time,
+      prev_hash: '0'.repeat(64),
+      hash: 'a'.repeat(64),
+      supersedes_id: null,
+      quarantine_reason: null,
+      server_time,
+      clock_suspect: false,
+      ...over,
+    } as (typeof repo.records)[number])
+  const get = async (params: Record<string, string>, token: string | null = TOKEN) => {
+    const url = new URL('https://fn.example/sync-pull')
+    for (const [k, v] of Object.entries({ records: '1', ...params })) url.searchParams.set(k, v)
+    return handler(new Request(url, { headers: token ? { 'x-device-token': token } : {} }))
+  }
+  const ago = (min: number) => new Date(NOW.getTime() - min * 60_000).toISOString()
+
+  it('jeton exigé, appareil révoqué refusé', async () => {
+    expect((await get({}, null)).status).toBe(401)
+    repo.devices[0].revoked_at = NOW.toISOString()
+    expect((await get({})).status).toBe(401)
+  })
+  it('sans les saisies de l’appareil, ni la quarantaine, ni celles de plus de 3 ans', async () => {
+    add(1, ago(30))
+    add(2, ago(20), { device_id: repo.devices[0].id })
+    add(3, ago(10), { quarantine_reason: 'unknown_author' })
+    add(4, ago(1200 * 1440))
+    const out = (await (await get({})).json()) as SyncRecordsResponse
+    expect(out.records.map((r) => r.payload.value_c)).toEqual([1])
+    expect(Object.keys(out.records[0]).sort()).toEqual(['author_id', 'device_id', 'device_seq', 'device_time', 'hash', 'id', 'payload', 'prev_hash', 'server_time', 'supersedes_id', 'type'])
+    expect(out).toMatchObject({ server_now: NOW.toISOString(), next_cursor: null })
+  })
+  it('records_since avec recouvrement', async () => {
+    add(1, ago(30))
+    add(2, ago(12))
+    const out = (await (await get({ records_since: ago(10) })).json()) as SyncRecordsResponse
+    expect(out.records.map((r) => r.payload.value_c)).toEqual([2])
+  })
+  it('pages successives sans trou ni doublon, même à heure égale', async () => {
+    for (let i = 0; i < 7; i++) add(i, ago(i < 5 ? 30 : 20))
+    const seen: unknown[] = []
+    let cursor: string | null = null
+    do {
+      const page: SyncRecordsResponse = await processRecordsPull(repo.devices[0].id, null, parseCursor(cursor), repo, NOW, 3)
+      seen.push(...page.records.map((r) => r.payload.value_c))
+      cursor = page.next_cursor
+    } while (cursor)
+    expect(seen).toEqual([0, 1, 2, 3, 4, 5, 6])
+  })
+  it('cursor invalide : 400 (jamais transmis à la base)', async () => {
+    expect((await get({ cursor: 'x"),id.gt.0|1' })).status).toBe(400)
   })
 })

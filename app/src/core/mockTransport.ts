@@ -26,6 +26,7 @@ import {
   type Settings,
   type StaffMember,
   type SyncPullResponse,
+  type SyncRecordsResponse,
   type SyncPushRequest,
   type SyncPushResponse,
   type Threshold,
@@ -238,6 +239,8 @@ export interface MockTransportOptions {
   latencyMs?: number
   /** Charger les données de démonstration (défaut true). */
   seed?: boolean
+  /** Saisies par page de pullRecords (défaut 500). */
+  recordsPage?: number
 }
 
 export interface MockTransport extends Transport {
@@ -273,7 +276,7 @@ export interface MockTransport extends Transport {
   /** Désactive une référence : elle apparaîtra dans `deleted` des pulls suivants. */
   deactivate(table: RefTable, id: string): void
   /** Compteurs d'appels, pour les tests. */
-  readonly calls: { push: number; pull: number; photo: number }
+  readonly calls: { push: number; pull: number; pullRecords: number; photo: number }
 }
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T
@@ -316,7 +319,7 @@ export function createMockTransport(opts: MockTransportOptions = {}): MockTransp
   let dropNextPush = false
   let fail5xxNext = false
   let lastIssued = 0 // ms du dernier server_now émis
-  const calls = { push: 0, pull: 0, photo: 0 }
+  const calls = { push: 0, pull: 0, pullRecords: 0, photo: 0 }
 
   devicesByToken.set(DEMO_DEVICE.device_token, {
     device_id: DEMO_DEVICE.device_id,
@@ -445,6 +448,19 @@ export function createMockTransport(opts: MockTransportOptions = {}): MockTransp
     })
   }
 
+  async function pullRecords(since: string | null, cursor: string | null, auth: DeviceAuth): Promise<SyncRecordsResponse> {
+    calls.pullRecords++
+    const dev = await gate(auth)
+    const key = (r: HaccpRecord) => `${r.server_time}|${r.id}`
+    const from = since ? new Date(Date.parse(since) - 5 * 60_000).toISOString() : ''
+    const rows = [...records.values()]
+      .filter((r) => !r.rejected && r.record.device_id !== dev.device_id && r.server_time >= from && (!cursor || key(r.record) > cursor))
+      .map((r) => r.record)
+      .sort((a, b) => key(a).localeCompare(key(b)))
+    const page = rows.slice(0, opts.recordsPage ?? 500)
+    return clone({ server_now: stamp(), records: page, next_cursor: rows.length > page.length ? key(page[page.length - 1]) : null })
+  }
+
   async function uploadPhoto(path: string, bytesIn: Uint8Array, auth: DeviceAuth): Promise<PhotoUploadOutcome> {
     calls.photo++
     const dev = await gate(auth)
@@ -466,6 +482,7 @@ export function createMockTransport(opts: MockTransportOptions = {}): MockTransp
   return {
     push,
     pull,
+    pullRecords,
     uploadPhoto,
     calls,
     failNextPhotoUploads: (n) => {

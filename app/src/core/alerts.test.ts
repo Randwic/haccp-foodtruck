@@ -91,7 +91,7 @@ describe('alertes (sync-pull)', () => {
 
     const db = new CoreDb(dbName)
     await db.open()
-    expect(db.verno).toBe(5)
+    expect(db.verno).toBe(6)
     expect(await db.getMeta('since', 'absent')).toBeNull()
     expect(await db.alerts.count()).toBe(0)
     expect(await db.records.count()).toBe(1)

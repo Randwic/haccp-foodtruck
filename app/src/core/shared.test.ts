@@ -124,6 +124,17 @@ describe('saisies des autres appareils', () => {
     expect(new Set(all.map((r) => r.id)).size).toBe(10)
   })
 
+  it('horloge de l’appareil très en avance : les saisies reçues ne sont pas effacées', async () => {
+    const clock = makeClock()
+    const server = createMockTransport({ now: clock.now })
+    const { core: iphone } = await device(server, clock, 'iPhone')
+    await iphone.addRecord('temperature_check', temp(1))
+    await iphone.syncNow()
+    const { core: ipad } = await device(server, makeClock('2036-11-14T10:00:00.000Z'), 'iPad')
+    await ipad.syncNow()
+    expect(await ipad.listRecords()).toHaveLength(1)
+  })
+
   it('serveur plus ancien : la synchro habituelle continue', async () => {
     const clock = makeClock()
     const server = createMockTransport({ now: clock.now })

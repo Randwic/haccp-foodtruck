@@ -333,7 +333,8 @@ export function createCore(options: CoreOptions): Core {
       if (done || disposed) break
       cursor = page.next_cursor
     }
-    const oldest = new Date(now().getTime() - SHARED_RECORDS_DAYS * 86_400_000).toISOString()
+    // Heure du serveur : une horloge d'appareil déréglée ne doit pas vider la copie locale.
+    const oldest = new Date(Date.parse(startedAt) - SHARED_RECORDS_DAYS * 86_400_000).toISOString()
     await db.shared_records.where('device_time').below(oldest).delete()
   }
 

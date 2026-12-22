@@ -1,6 +1,6 @@
 // Partage des saisies entre appareils : deux cores (deux bases locales) sur le même serveur simulé.
 import Dexie from 'dexie'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { buildReceptions } from '../features/reception/model.ts'
 import { buildLabels, receivedForOpening } from '../features/labels/model.ts'
 import { createCore, type Core } from './core.ts'
@@ -69,6 +69,16 @@ describe('saisies des autres appareils', () => {
     expect((await ipad.listRecords()).every((r) => r.server_time)).toBe(true)
     expect(server.acceptedRecords()).toHaveLength(2)
     expect(await ipad.getSyncStatus()).toMatchObject({ pending_count: 0, rejected_count: 0, last_error: null })
+  })
+
+  it('dès l’ouverture de l’appli, sans attendre la synchro périodique', async () => {
+    const { server, clock, iphone, ipad, dbName } = await pair()
+    await iphone.addRecord('temperature_check', temp(3))
+    await iphone.syncNow()
+    await ipad.dispose()
+    const reopened = createCore({ transport: server, dbName, now: clock.now, photoEncoder: fakePhotoEncoder })
+    cores.push(reopened)
+    await vi.waitFor(async () => expect(await reopened.listRecords()).toHaveLength(1), 5000)
   })
 
   it('corriger sur l’iPad une saisie de l’iPhone', async () => {

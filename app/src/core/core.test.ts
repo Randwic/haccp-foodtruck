@@ -359,15 +359,29 @@ describe('synchronisation', () => {
     expect(st.pending_count).toBe(1)
 
     const calls = server.calls.push + server.calls.pull
-    await core.syncNow()
     window.dispatchEvent(new Event('online'))
     await core.whenSyncIdle()
-    expect(server.calls.push + server.calls.pull).toBe(calls) // plus aucun appel
+    expect(server.calls.push + server.calls.pull).toBe(calls) // plus aucun appel automatique
+    expect((await core.syncNow()).last_error).toMatch(/device_revoked/) // essai à la demande : toujours refusé
 
     const fresh = server.enrollDevice('iPad')
     await core.enrollDevice({ ...fresh, name: 'iPad' })
     st = await core.getSyncStatus()
     expect(st.last_error).toBeNull()
+  })
+
+  it('refus passager du serveur (401) : « Synchroniser maintenant » relance tout, sans perdre la saisie', async () => {
+    const { core, server } = makeHarness()
+    await enrollAndUnlock(core)
+    const push = vi.spyOn(server, 'push').mockRejectedValueOnce(new TransportError('unauthorized', 'refus passager', 401))
+    await core.addRecord('system_test', {})
+    await core.whenSyncIdle()
+    expect((await core.getSyncStatus()).pending_count).toBe(1)
+    expect(await core.syncNow()).toMatchObject({ pending_count: 0, last_error: null })
+    push.mockRestore()
+    await core.addRecord('system_test', {}) // la synchro automatique est repartie aussi
+    await core.whenSyncIdle()
+    expect((await core.getSyncStatus()).pending_count).toBe(0)
   })
 
   it('jeton invalide à l’enrôlement : erreur et appareil non enregistré', async () => {

@@ -226,10 +226,19 @@ export type LabelEntry = Entry<LabelPrintedPayload> & {
 
 /** Étiquettes (corrections appliquées), plus récentes d'abord, avec la perte liée éventuelle. */
 export function buildLabels(records: readonly HaccpRecord[], wastes: readonly WasteEntry[] = []): LabelEntry[] {
+  // Perte la plus récente de chaque étiquette (`wastes` est trié du plus récent au plus ancien).
+  const wasteOf = new Map<string, WasteEntry>()
+  for (const w of wastes) {
+    const id = w.payload.related_record_id
+    if (id !== undefined && !wasteOf.has(id)) wasteOf.set(id, w)
+  }
   return buildEntries(records, ['label_printed'], asLabel)
     .map((e) => {
-      const ids = new Set(e.versions.map((v) => v.record.id))
-      const waste = wastes.find((w) => w.payload.related_record_id !== undefined && ids.has(w.payload.related_record_id)) ?? null
+      let waste: WasteEntry | null = null
+      for (const v of e.versions) {
+        const w = wasteOf.get(v.record.id)
+        if (w && (!waste || w.time > waste.time)) waste = w
+      }
       return { ...e, waste }
     })
     .sort((a, b) => b.time.localeCompare(a.time))

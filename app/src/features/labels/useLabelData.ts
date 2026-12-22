@@ -77,9 +77,18 @@ export function useLabelData() {
 
   useEffect(() => {
     void reload()
-    return core.onSyncStatusChange(() => {
-      void reload()
+    // Une synchro envoie plusieurs signaux d'affilée : une seule relecture pour tous.
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const off = core.onSyncStatusChange(() => {
+      timer ??= setTimeout(() => {
+        timer = null
+        void reload()
+      }, 300)
     })
+    return () => {
+      off()
+      if (timer) clearTimeout(timer)
+    }
   }, [core, reload])
 
   return { data, error, reload }

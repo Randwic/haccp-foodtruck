@@ -56,6 +56,23 @@ export function warmUpLabelReader(): void {
   else setTimeout(go, 2000)
 }
 
+/** Fichiers du moteur principal (≈ 30 Mo), dans le cache que lit le service worker (vite.config.ts). */
+const OFFLINE_CACHE = 'haccp-ocr'
+const OFFLINE_FILES = ['ort/ort-wasm-simd-threaded.mjs', 'ort/ort-wasm-simd-threaded.wasm', 'paddle/det.onnx', 'paddle/rec.onnx', 'paddle/keys.txt']
+
+/**
+ * Télécharge une fois pour toutes la lecture d'étiquette, pour qu'elle marche sans réseau dès la première photo.
+ * Un fichier à la fois, sans démarrer le moteur. Coupure : ce qui manque est repris à la prochaine ouverture.
+ */
+export async function cacheLabelReaderOffline(): Promise<void> {
+  if (typeof caches === 'undefined' || typeof navigator === 'undefined' || !navigator.onLine) return
+  const cache = await caches.open(OFFLINE_CACHE)
+  for (const f of OFFLINE_FILES) {
+    const url = ocrBase() + f
+    if (!(await cache.match(url))) await cache.add(url)
+  }
+}
+
 /** Image redimensionnée sur un canvas (orientation de l'appareil photo respectée). */
 async function toCanvas(photo: Blob, maxSide = MAX_SIDE): Promise<HTMLCanvasElement> {
   const bmp = await createImageBitmap(photo, { imageOrientation: 'from-image' })

@@ -9,6 +9,9 @@
 - **En-tête** sur une ligne (72 px au lieu de 208) ; synchro en icône, avec le nombre en attente ou « Erreur ».
 - **Accueil** : bloc « À faire maintenant » (lots en cours, checklists, DLC, nettoyage, huiles, thermomètres, documents), puis registres et outils en liste compacte sur téléphone (`TileGroup`).
 - **« Épuisé »** : nouveau type `label_used` (`label_id`) au registre ; avant, seulement dans localStorage (ancienne liste encore lue).
+- **Refus du jeton (401/403)** : la synchro s'arrêtait pour toujours, même si le refus était passager. Elle est réessayée à l'ouverture de l'app et par « Synchroniser maintenant ».
+- **Lecture des étiquettes sans réseau** : les 5 fichiers du moteur (≈ 30 Mo) sont téléchargés 10 s après le premier déverrouillage (`cacheLabelReaderOffline`).
+- **Vitesse** : `buildLabels` sans recherche en boucle dans les pertes ; une seule relecture des étiquettes par synchro. Démo et serveur simulé sortis du démarrage (`src/demoApp.ts`).
 - **Mise en ligne (ordre)** : migration `20261223000100_produit_epuise.sql` SEULE (pas le seed), puis `deploy-supabase.sh … functions`, puis fusion.
 
 ## 0 sexdecies. Partage des saisies entre appareils (22/12/2026), branche `claude/project-thread-7ndst6`

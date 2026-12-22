@@ -24,6 +24,8 @@ export interface ReceptionExtensions {
   BarcodeScanner?: ComponentType<{ onResult: (r: LabelReading | null) => void }>
   /** Préparation en arrière-plan de la lecture d'étiquette (cache hors-ligne), à l'ouverture de la saisie. */
   warmUp?: () => void
+  /** Garde les fichiers de lecture sur l'appareil, pour lire une étiquette sans réseau. */
+  cacheOffline?: () => void
 }
 
 const registry: ReceptionExtensions = {}
@@ -42,4 +44,5 @@ export function resetReceptionExtensions(): void {
   delete registry.readLabel
   delete registry.BarcodeScanner
   delete registry.warmUp
+  delete registry.cacheOffline
 }

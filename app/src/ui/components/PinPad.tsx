@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type MouseEvent, type PointerEvent } from 'react'
 import { IconCheck, IconDelete } from '../icons.tsx'
 
 export interface PinPadProps {
@@ -7,6 +7,8 @@ export interface PinPadProps {
   onSubmit: (value: string) => void
   minLength?: number
   maxLength?: number
+  /** Valide seul au dernier chiffre possible (`maxLength`), sans attendre la touche ✓. */
+  autoSubmit?: boolean
   disabled?: boolean
   /** Libellé accessible du pavé. */
   label?: string
@@ -25,16 +27,41 @@ export function haptic(pattern: number | number[] = 12) {
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const
 
 /** Pavé numérique géant (touches ≥ 72 px), utilisable avec des gants. Le clavier physique fonctionne aussi. */
-export function PinPad({ value, onChange, onSubmit, minLength = 4, maxLength = 6, disabled, label = 'Code PIN' }: PinPadProps) {
-  const state = useRef({ value, onChange, onSubmit, disabled })
+export function PinPad({ value, onChange, onSubmit, minLength = 4, maxLength = 6, autoSubmit = false, disabled, label = 'Code PIN' }: PinPadProps) {
+  const state = useRef({ value, onChange, onSubmit, disabled, autoSubmit })
   useEffect(() => {
-    state.current = { value, onChange, onSubmit, disabled }
+    state.current = { value, onChange, onSubmit, disabled, autoSubmit }
   })
 
   const press = (digit: string) => {
-    if (disabled || value.length >= maxLength) return
+    if (disabled || value.length >= maxLength) return null
     haptic()
-    onChange(value + digit)
+    const next = value + digit
+    onChange(next)
+    return autoSubmit && next.length === maxLength ? next : null
+  }
+
+  // Au doigt, le chiffre est pris dès l'appui, sans attendre que le doigt se lève : plus rapide, et aucun
+  // chiffre perdu quand deux doigts se suivent de près. Souris, clavier et VoiceOver : par le clic.
+  const touched = useRef(false)
+  const toSubmit = useRef<string | null>(null)
+  const onDigitDown = (e: PointerEvent, digit: string) => {
+    if (e.pointerType === 'mouse') return
+    touched.current = true
+    toSubmit.current = press(digit) ?? toSubmit.current
+  }
+  // Validation au lever du doigt seulement : sinon l'accueil pourrait s'ouvrir sous le doigt et recevoir l'appui.
+  const onDigitUp = () => {
+    const code = toSubmit.current
+    toSubmit.current = null
+    if (code !== null) onSubmit(code)
+  }
+  const onDigitClick = (e: MouseEvent, digit: string) => {
+    const already = touched.current && e.detail !== 0
+    touched.current = false
+    if (already) return // déjà pris à l'appui
+    const code = press(digit)
+    if (code !== null) onSubmit(code)
   }
   const erase = () => {
     if (disabled || value.length === 0) return
@@ -56,7 +83,10 @@ export function PinPad({ value, onChange, onSubmit, minLength = 4, maxLength = 6
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return
       if (/^[0-9]$/.test(e.key)) {
         e.preventDefault()
-        if (s.value.length < maxLength) s.onChange(s.value + e.key)
+        if (s.value.length >= maxLength) return
+        const next = s.value + e.key
+        s.onChange(next)
+        if (s.autoSubmit && next.length === maxLength) s.onSubmit(next)
       } else if (e.key === 'Backspace') {
         e.preventDefault()
         s.onChange(s.value.slice(0, -1))
@@ -71,7 +101,22 @@ export function PinPad({ value, onChange, onSubmit, minLength = 4, maxLength = 6
 
   const keyClass =
     'flex h-16 sm:h-[72px] items-center justify-center rounded-2xl text-[30px] font-medium tabular-nums select-none transition-[background-color,transform] duration-75 active:scale-[0.96] disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100'
-  const digitClass = `${keyClass} border border-line-strong bg-elevated text-fg shadow-card active:bg-pressed`
+  const digitClass = `${keyClass} touch-none border border-line-strong bg-elevated text-fg shadow-card active:bg-pressed`
+
+  const digitKey = (d: string) => (
+    <button
+      key={d}
+      type="button"
+      className={digitClass}
+      onPointerDown={(e) => onDigitDown(e, d)}
+      onPointerUp={onDigitUp}
+      onPointerCancel={onDigitUp}
+      onClick={(e) => onDigitClick(e, d)}
+      disabled={disabled}
+    >
+      {d}
+    </button>
+  )
 
   return (
     <div role="group" aria-label={label} className="mx-auto w-full max-w-sm">
@@ -85,11 +130,7 @@ export function PinPad({ value, onChange, onSubmit, minLength = 4, maxLength = 6
         ))}
       </div>
       <div className="grid grid-cols-3 gap-3">
-        {KEYS.map((k) => (
-          <button key={k} type="button" className={digitClass} onClick={() => press(k)} disabled={disabled}>
-            {k}
-          </button>
-        ))}
+        {KEYS.map(digitKey)}
         <button
           type="button"
           className={`${keyClass} bg-transparent text-fg-muted active:bg-pressed`}
@@ -99,9 +140,7 @@ export function PinPad({ value, onChange, onSubmit, minLength = 4, maxLength = 6
         >
           <IconDelete size={28} />
         </button>
-        <button type="button" className={digitClass} onClick={() => press('0')} disabled={disabled}>
-          0
-        </button>
+        {digitKey('0')}
         <button
           type="button"
           className={`${keyClass} bg-accent text-on-accent active:bg-accent-pressed`}

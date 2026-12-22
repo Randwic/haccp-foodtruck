@@ -4,6 +4,12 @@
 > Propriétaire : Cédric (food truck « Space Diner », remorque, services jeudi–samedi 18 h 30–21 h, prépa 16 h–18 h 30).
 > Il travaille seul (aide ponctuelle de son épouse). Il va lui-même chercher sa marchandise (Metro). Langue : **français**, utilisateur non développeur : expliquer simplement.
 
+## 0 octodecies. Entrée du code plus rapide (23/12/2026), branche `claude/project-thread-r8he8g`
+- Cédric : « la réaction quand je tape mon code est super longue ». Mesuré dans Chromium (iPhone simulé, processeur ralenti 6×) : ~20 ms par chiffre, ~40 ms de calcul du code, ~0,2 s jusqu'à l'accueil. Pas mesuré sur son iPhone. Le calcul n'est donc pas en cause ici ; après le 6e chiffre, l'app attendait la touche ✓ sans rien dire.
+- `PinPad` : `autoSubmit` (écran de verrouillage) valide seul au 6e chiffre (les codes gérant ont toujours 6 chiffres ; codes de 4 ou 5 chiffres : ✓) ; au doigt, chiffre pris dès l'appui (pointerdown), validation au lever du doigt pour ne pas toucher l'accueil.
+- « Vérification… » pendant le calcul ; écran resserré sur téléphone (pavé entier visible même en 375×667) ; `unlock` n'écrit plus dans la base quand il n'y a aucun échec à effacer.
+- PBKDF2 (210 000 tours) et blocage après 5 essais inchangés. App seulement : pas de migration ni de fonction.
+
 ## 0 septdecies. iPhone : en-tête, accueil, « Épuisé » (23/12/2026), branche `claude/project-thread-7ndst6`
 - Cédric n'a qu'un iPhone : penser les écrans d'abord pour lui.
 - **En-tête** sur une ligne (72 px au lieu de 208) ; synchro en icône, avec le nombre en attente ou « Erreur ».

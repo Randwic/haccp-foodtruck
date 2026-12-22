@@ -83,6 +83,7 @@ export function LockScreen({ establishmentName, timeZone }: { establishmentName?
   const submit = async (value: string) => {
     if (!selected || busy) return
     setBusy(true)
+    setFeedback(null)
     try {
       const res = await core.unlock(selected.id, value)
       if (res.ok) return // le changement de session fait basculer l'écran
@@ -110,10 +111,10 @@ export function LockScreen({ establishmentName, timeZone }: { establishmentName?
   return (
     <>
       <BrandStripe />
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 pt-6 pb-8 sm:px-6 sm:pt-10 lg:flex-row lg:items-center lg:gap-16">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 pt-3 pb-4 sm:gap-8 sm:px-6 sm:pb-8 sm:pt-10 lg:flex-row lg:items-center lg:gap-16">
         <section className="min-w-0 lg:flex-1" aria-labelledby="who-title">
           <div className="flex items-center gap-4">
-            <BrandLogo size={72} glow className="shrink-0" />
+            <BrandLogo size={72} glow className="shrink-0 max-sm:h-12 max-sm:w-12" />
             <div className="min-w-0">
               <p className="truncate text-[17px] font-semibold text-fg">{establishmentName ?? 'HACCP'}</p>
               <p className="text-[15px] text-fg-muted first-letter:uppercase">
@@ -121,7 +122,7 @@ export function LockScreen({ establishmentName, timeZone }: { establishmentName?
               </p>
             </div>
           </div>
-          <h1 id="who-title" className="mt-8 text-[28px] leading-tight font-bold tracking-[-0.02em] text-fg sm:text-[34px]">
+          <h1 id="who-title" className="mt-4 text-[24px] sm:mt-8 leading-tight font-bold tracking-[-0.02em] text-fg sm:text-[34px]">
             Qui êtes-vous ?
           </h1>
           {loadError && (
@@ -141,7 +142,7 @@ export function LockScreen({ establishmentName, timeZone }: { establishmentName?
               </Button>
             </div>
           )}
-          <div role="radiogroup" aria-label="Équipier" className="mt-5 grid grid-cols-2 gap-3 sm:gap-4">
+          <div role="radiogroup" aria-label="Équipier" className="mt-3 grid grid-cols-2 sm:mt-5 gap-3 sm:gap-4">
             {staff?.map((s) => {
               const active = s.id === selectedId
               const role = s.role === 'manager' ? 'Gérant' : 'Équipier'
@@ -152,7 +153,7 @@ export function LockScreen({ establishmentName, timeZone }: { establishmentName?
                   role="radio"
                   aria-checked={active}
                   onClick={() => choose(s.id)}
-                  className={`flex min-h-20 min-w-0 items-center gap-3 rounded-2xl border p-3 text-left shadow-card transition-[background-color,border-color,transform] duration-100 active:scale-[0.99] sm:min-h-24 sm:gap-4 sm:p-4 ${
+                  className={`flex min-h-16 min-w-0 items-center gap-3 rounded-2xl border px-3 py-2 text-left shadow-card transition-[background-color,border-color,transform] duration-100 active:scale-[0.99] sm:min-h-24 sm:gap-4 sm:p-4 ${
                     active ? 'border-accent bg-accent-soft ring-1 ring-accent' : 'border-line bg-surface active:bg-pressed'
                   }`}
                 >
@@ -175,11 +176,12 @@ export function LockScreen({ establishmentName, timeZone }: { establishmentName?
         </section>
 
         {!staffEmpty && (
-          <section className="w-full rounded-3xl border border-line bg-surface px-5 pt-6 pb-5 shadow-card lg:w-[26rem]" aria-labelledby="pin-title">
+          <section className="w-full rounded-3xl border border-line bg-surface px-5 pt-3 pb-4 shadow-card sm:pt-6 sm:pb-5 lg:w-[26rem]" aria-labelledby="pin-title">
             <h2 id="pin-title" className="mb-1 text-center text-xl font-semibold tracking-[-0.01em] text-fg">
               {selected ? `Code PIN – ${selected.display_name}` : 'Choisissez votre nom'}
             </h2>
-            <div role="alert" aria-live="assertive" className="mb-2 flex min-h-11 items-center justify-center text-center">
+            <div role="alert" aria-live="assertive" className="mb-1 flex min-h-9 items-center justify-center text-center sm:mb-2 sm:min-h-11">
+              {busy && !message && <p className="text-[15px] font-medium text-fg-muted">Vérification…</p>}
               {message && (
                 <p
                   className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-[15px] font-semibold ${
@@ -191,7 +193,7 @@ export function LockScreen({ establishmentName, timeZone }: { establishmentName?
                 </p>
               )}
             </div>
-            <PinPad value={pin} onChange={setPin} onSubmit={submit} disabled={!selected || busy || lockedOut} label={selected ? `Code PIN – ${selected.display_name}` : 'Code PIN'} />
+            <PinPad value={pin} onChange={setPin} onSubmit={submit} autoSubmit disabled={!selected || busy || lockedOut} label={selected ? `Code PIN – ${selected.display_name}` : 'Code PIN'} />
             {selected && staff && staff.length > 1 && (
               <div className="mt-3 text-center lg:hidden">
                 <Button variant="ghost" onClick={() => setSelectedId(null)} className="text-accent">

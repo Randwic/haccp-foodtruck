@@ -3,7 +3,7 @@
 import type { LabelFonts } from '../labels/fonts.ts'
 import { formatDayTime } from '../control/model.ts'
 import { Report, type Cell } from '../documents/report.ts'
-import { KIND_TITLES, formatLabelDateTime } from '../labels/model.ts'
+import { KIND_TITLES, dateKindOf, formatLimit } from '../labels/model.ts'
 import { WASTE_REASON_LABELS, frenchDate } from '../reception/model.ts'
 import type { RecallResult } from './model.ts'
 
@@ -76,7 +76,7 @@ export async function buildRecallPdf(input: RecallPdfInput, fonts: LabelFonts): 
       { title: 'Type', width: 1.3 },
       { title: 'Produit / préparation', width: 2.4 },
       { title: 'Lot', width: 1.2 },
-      { title: 'DLC', width: 1.3 },
+      { title: 'DLC / DDM', width: 1.3 },
       { title: 'Trouvée par', width: 1.3 },
     ],
     r.labels.map((h): Cell[] => [
@@ -84,7 +84,7 @@ export async function buildRecallPdf(input: RecallPdfInput, fonts: LabelFonts): 
       KIND_TITLES[h.entry.payload.kind],
       h.entry.payload.name,
       h.entry.payload.lot ?? '—',
-      formatLabelDateTime(h.entry.payload.dlc_at, tz),
+      `${dateKindOf(h.entry.payload)} ${formatLimit(h.entry.payload, tz)}`,
       h.matchedBy === 'lot' ? 'N° de lot' : 'Faite avec un produit du lot',
     ]),
     { size: 9, empty: 'Aucune étiquette liée.' },

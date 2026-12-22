@@ -9,7 +9,7 @@ import { testMarkedRoots, withoutTestMarked } from '../../../../shared/testMarks
 import { formatTemperature } from '../../ui/temperature.ts'
 import { CHECKLIST_KIND_LABELS, asChecklistDone, asCleaningDone, itemLabel } from '../cleaning/model.ts'
 import { correctiveActionLabel } from '../corrective-action/actions.ts'
-import { KIND_TITLES, asLabel } from '../labels/model.ts'
+import { KIND_TITLES, asLabel, dateKindOf, formatLimit } from '../labels/model.ts'
 import { asOilChange, asOilCheck, formatPercent } from '../oil/model.ts'
 import { asThermometerCheck, describeCheck } from '../thermometer/model.ts'
 import { asServiceDay } from '../service/model.ts'
@@ -380,7 +380,7 @@ export function buildControlReport(input: ControlInput): ControlReport {
         subject: `${p.name} (${KIND_TITLES[p.kind].toLowerCase()})`,
         detail: [
           `fait le ${formatDayTime(p.made_at, tz)}`,
-          `DLC ${formatDayTime(p.dlc_at, tz)}`,
+          `${dateKindOf(p)} ${formatLimit(p, tz)}`,
           p.lot ? `lot ${p.lot}` : '',
           STORAGE_LABELS[p.storage] ? `conservation : ${STORAGE_LABELS[p.storage].toLowerCase()}` : '',
           `${p.copies} étiquette${p.copies > 1 ? 's' : ''}`,

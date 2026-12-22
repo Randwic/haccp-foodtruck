@@ -4,6 +4,13 @@
 > Propriétaire : Cédric (food truck « Space Diner », remorque, services jeudi–samedi 18 h 30–21 h, prépa 16 h–18 h 30).
 > Il travaille seul (aide ponctuelle de son épouse). Il va lui-même chercher sa marchandise (Metro). Langue : **français**, utilisateur non développeur : expliquer simplement.
 
+## 0 quindecies. Relecture du 22/12/2026, branche `claude/project-thread-7ndst6`
+- Étiquettes à longue date : une étiquette imprimée depuis plus de 32 jours n'était plus surveillée. Elle l'est maintenant jusqu'à 32 jours après sa date limite (`useLabelData.ts` relit étiquettes, pertes et corrections sur 3 ans).
+- Fiche reconnue d'après un libellé libre (`productForName`) : un achat « Moutarde au miel » prenait la fiche « Miel » (sans allergène). En cas de doute, plus de fiche choisie d'office : l'équipier la choisit.
+- Dossier de contrôle, rappel de lot et historique : DDM écrite « DDM », plus « DLC ».
+- Moteur d'alertes : les saisies marquées « test » n'ouvrent plus d'alerte. **Fonctions Supabase à redéployer** (ordre sans importance, pas de migration).
+- Constats non traités : chaque appareil n'affiche au quotidien que ses propres saisies (`sync-pull` n'envoie pas le registre) ; après un nouvel enrôlement, les saisies non envoyées de l'ancien enrôlement restent sur l'appareil et ne sont pas comptées en attente (`pushAll`).
+
 ## 0 quattuordecies. Lot 10 : journal, début/fin de service, bilan, QR allergènes (07/12/2026), branche `claude/project-thread-rb2ehv`
 - Demande de Cédric (comparaison avec Traqfood, Octopus, ePackPro) : idées 1 à 5 retenues + « je viens d'entrer dans mon camion, voici ce qu'il y a à faire, avec des cases ».
 - **Liens entre onglets** (vérifiés) : refroidissement, remise en T°, maintien, cuisson et décongélation ne proposaient que les saisies récentes + des noms écrits en dur → `catalogNamesFor()` (`processes/thresholds.ts`) passe les recettes/produits de Gestion au `ProductField` (« Choisir dans mes produits ») ; Produits jetés propose aussi les recettes (`ReceptionData.recipeNames`) ; Étiquettes › Préparation maison signale les préparations sans durée (avant : invisibles).

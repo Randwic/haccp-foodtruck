@@ -14,7 +14,7 @@ import { formatDayTime } from '../control/model.ts'
 import { loadControlData, type ControlData } from '../control/load.ts'
 import { shareFile } from '../documents/files.ts'
 import { loadLabelFonts } from '../labels/fonts.ts'
-import { KIND_TITLES, formatLabelDateTime } from '../labels/model.ts'
+import { KIND_TITLES, dateKindOf, formatLimit } from '../labels/model.ts'
 import { useRecordSaver } from '../processes/common.tsx'
 import { receptionExtensions } from '../reception/extensions.ts'
 import { STORAGE_LABELS, WASTE_REASON_LABELS, frenchDate } from '../reception/model.ts'
@@ -215,7 +215,7 @@ export function RecallTab({ manager, timeZone, onSignIn }: { manager: ManagerApi
                       <div className="min-w-0">
                         <p className="text-[17px] font-semibold text-fg">{p.name}</p>
                         <p className="text-[15px] text-fg-muted">
-                          {KIND_TITLES[p.kind]} · {formatDayTime(h.entry.time, timeZone)} · DLC {formatLabelDateTime(p.dlc_at, timeZone)}
+                          {KIND_TITLES[p.kind]} · {formatDayTime(h.entry.time, timeZone)} · {dateKindOf(p)} {formatLimit(p, timeZone)}
                           {p.lot ? ` · Lot ${p.lot}` : ''}
                           {h.matchedBy === 'source_record' ? ' · faite avec un produit du lot' : ''}
                         </p>

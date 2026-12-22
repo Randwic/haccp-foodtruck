@@ -409,9 +409,22 @@ export function finishedThaws(batches: readonly ThawBatch[], now: Date, maxAgeDa
   return batches.filter((b) => !b.running && b.end && b.dlc && Date.parse(b.endedAt!) >= from).sort((a, b) => b.endedAt!.localeCompare(a.endedAt!))
 }
 
-/** Produit du catalogue correspondant au libellé libre d'une décongélation. */
+/**
+ * Produit du catalogue correspondant à un libellé libre (décongélation, achat). Sa fiche donne les allergènes de
+ * l'étiquette, donc en cas de doute on renvoie null et l'équipier choisit : mêmes mots d'abord ; sinon même premier
+ * mot (« Moutarde au miel » n'est pas « Miel ») et une seule fiche la plus proche.
+ */
 export function productForName(products: readonly Product[], name: string): Product | null {
-  return products.find((p) => p.active && sameProduct(p.name, name)) ?? null
+  const words = productTokens(name)
+  const near = products
+    .filter((p) => p.active && sameProduct(p.name, name))
+    .map((p) => ({ p, tokens: productTokens(p.name) }))
+  const exact = near.find((c) => c.tokens.length === words.length)
+  if (exact) return exact.p
+  const gap = (c: { tokens: string[] }) => Math.abs(c.tokens.length - words.length)
+  const close = near.filter((c) => c.tokens[0] === words[0]).sort((a, b) => gap(a) - gap(b))
+  if (!close.length || (close.length > 1 && gap(close[0]) === gap(close[1]))) return null
+  return close[0].p
 }
 
 /** N° de lot interne proposé pour une préparation : « P1511-1430 » (jour, mois, heure locale). */

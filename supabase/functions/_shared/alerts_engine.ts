@@ -109,6 +109,7 @@ export interface EffectiveRecord {
   payload: Record<string, unknown> // payload en vigueur
   time: number // device_time de l'original (ms)
   chain: string[] // original puis corrections
+  test: boolean // marqué « saisie de test » (correction `test: true`) : ne compte pas
 }
 
 /** Applique les corrections (éventuellement successives) à leur original, comme l'app. */
@@ -118,7 +119,7 @@ export function buildEffectiveRecords(records: readonly EngineRecord[]): Map<str
   const rootOf = new Map<string, string>()
   for (const r of sorted) {
     if (r.type === 'correction' || !isObj(r.payload)) continue
-    out.set(r.id, { id: r.id, type: r.type, payload: r.payload, time: Date.parse(r.device_time), chain: [r.id] })
+    out.set(r.id, { id: r.id, type: r.type, payload: r.payload, time: Date.parse(r.device_time), chain: [r.id], test: false })
     rootOf.set(r.id, r.id)
   }
   let pending = sorted.filter((r) => r.type === 'correction' && r.supersedes_id !== null)
@@ -134,6 +135,7 @@ export function buildEffectiveRecords(records: readonly EngineRecord[]): Map<str
       const eff = out.get(root)!
       rootOf.set(c.id, root)
       eff.chain.push(c.id)
+      if (isObj(c.payload) && c.payload.test === true) eff.test = true
       if (isObj(c.payload) && isObj(c.payload.replacement)) eff.payload = c.payload.replacement
     }
     if (next.length === pending.length) break
@@ -227,7 +229,12 @@ export function evaluateAlerts(input: EngineInput): EngineResult {
 
   // ── Registre : enregistrements en vigueur ─────────────────────────────────
   const effective = buildEffectiveRecords(input.records)
-  const all = [...effective.values()]
+  const all = [...effective.values()].filter((e) => !e.test)
+  // Saisies de test : écartées comme dans l'app, et leurs alertes déjà ouvertes sont résolues.
+  for (const e of effective.values()) {
+    if (!e.test) continue
+    for (const kind of ['process_overdue', 'corrective_action_missing'] as const) clear({ kind, equipment_id: null, sensor_id: null, related_record_id: e.id })
+  }
 
   // Relevés manquants (check_overdue)
   const slot = currentSlot(new Date(nowMs - ALERT_RULES.checkOverdueGraceMinutes * 60_000), input.settings.daily_check_times, tz, input.settings.missed_slot_carry_over ?? true)

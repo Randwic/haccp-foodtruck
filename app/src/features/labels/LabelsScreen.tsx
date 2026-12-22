@@ -600,7 +600,7 @@ function LabelHistory({ data, now, onCorrect }: { data: LabelData; now: Date; on
                           </s>
                         ) : null,
                       )}
-                      <span className="font-semibold">{formatLabelDateTime(l.payload.dlc_at, tz)}</span>
+                      <span className="font-semibold">{formatLimit(l.payload, tz)}</span>
                       {l.versions.slice(0, -1).map((v) =>
                         (v.payload.lot ?? '') !== (l.payload.lot ?? '') ? (
                           <s key={`lot-${v.record.id}`} className="text-[15px] text-fg-subtle">

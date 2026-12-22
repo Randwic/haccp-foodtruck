@@ -363,6 +363,24 @@ describe('échéances', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it('étiquette à longue date : signalée à l’échéance même imprimée il y a plusieurs mois, sauf si elle a été jetée', async () => {
+    const old = '2026-06-01T09:00:00.000Z'
+    const jete = '33333333-0000-4000-8000-000000000012'
+    setup({
+      initialRecords: [
+        seed('33333333-0000-4000-8000-000000000011', label({ name: 'Arôme amande', made_at: old, dlc_at: '2026-11-15T22:59:00.000Z', date_kind: 'ddm' })),
+        seed(jete, label({ name: 'Oignon en poudre', made_at: old, dlc_at: '2026-11-14T22:59:00.000Z' })),
+        // Vieille étiquette périmée depuis longtemps : elle ne doit pas ressortir.
+        seed('33333333-0000-4000-8000-000000000013', label({ name: 'Vieille sauce', made_at: old, dlc_at: '2026-06-04T09:00:00.000Z' })),
+        { id: '33333333-0000-4000-8000-000000000014', type: 'waste', author_id: 'staff-equipier', device_time: '2026-07-01T09:00:00.000Z', payload: { product: 'Oignon en poudre', reason: 'damaged', related_record_id: jete } },
+      ],
+    })
+    await openLabels()
+    expect(await screen.findByRole('button', { name: 'Jeté – Arôme amande' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Jeté – Oignon en poudre' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Jeté – Vieille sauce' })).not.toBeInTheDocument()
+  })
+
   it('« Épuisé » retire de la liste sans rien écrire au registre', async () => {
     const core = setup({ initialRecords: records })
     await openLabels()

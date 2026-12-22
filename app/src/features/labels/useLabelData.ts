@@ -9,10 +9,18 @@ import { DEFAULT_TIMEZONE } from '../temperatures/schedule.ts'
 import { getConsumed } from './labelSettings.ts'
 import { buildLabels, dueItems, LABEL_RECEPTION_DAYS, LABEL_RECORD_TYPES, summarizeDue, type DueSummary, type LabelEntry } from './model.ts'
 
-/** Étiquettes chargées : 32 jours (échéances des produits à longue durée de vie, historique 7 jours). */
+/** Étiquettes suivies : imprimées depuis 32 jours, ou dont la date limite n'est pas passée depuis plus de 32 jours. */
 export const LABEL_LOAD_DAYS = 32
+/** Une étiquette peut aller jusqu'à 3 ans (date du fabricant) : elle est relue jusqu'à son échéance, avec ses pertes et corrections. */
+const LABEL_LIFE_DAYS = 3 * 366 + LABEL_LOAD_DAYS
 export const LABEL_HISTORY_DAYS = 7
-const LONG_TYPES = new Set<string>(['reception', 'label_printed', 'correction'])
+const LOAD_DAYS: Record<(typeof LABEL_RECORD_TYPES)[number], number> = {
+  label_printed: LABEL_LIFE_DAYS,
+  waste: LABEL_LIFE_DAYS,
+  correction: LABEL_LIFE_DAYS,
+  reception: LABEL_RECEPTION_DAYS,
+  thawing: LABEL_LOAD_DAYS,
+}
 
 export interface LabelData {
   timeZone: string
@@ -21,7 +29,7 @@ export interface LabelData {
   recipes: Recipe[]
   staff: StaffMember[]
   labels: LabelEntry[]
-  /** Étiquettes d'ouverture sur la même période que les achats : un achat déjà ouvert n'est plus proposé. */
+  /** Toutes les étiquettes d'ouverture relues (au moins la période des achats) : un achat déjà ouvert n'est plus proposé. */
   openingLabels: LabelEntry[]
   receptions: ReceptionEntry[]
   thaws: ThawBatch[]
@@ -35,26 +43,24 @@ export function useLabelData() {
 
   const reload = useCallback(async () => {
     try {
-      const since = new Date(Date.now() - LABEL_LOAD_DAYS * 86_400_000).toISOString()
-      const receptionSince = new Date(Date.now() - LABEL_RECEPTION_DAYS * 86_400_000).toISOString()
+      const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
       const [products, recipes, staff, establishment, ...lists] = await Promise.all([
         core.listProducts({ includeInactive: true }),
         core.listRecipes({ includeInactive: true }),
         core.listStaff(),
         core.getEstablishment(),
-        // Achats et étiquettes (avec leurs corrections) relus sur 120 jours : savoir quels achats sont déjà ouverts.
-        ...LABEL_RECORD_TYPES.map((type) => core.listRecords({ type, since: LONG_TYPES.has(type) ? receptionSince : since })),
+        ...LABEL_RECORD_TYPES.map((type) => core.listRecords({ type, since: daysAgo(LOAD_DAYS[type]) })),
       ])
       const records = lists.flat()
       const wastes = buildWastes(records)
       const allLabels = buildLabels(records, wastes)
-      const sinceMs = Date.parse(since)
+      const sinceMs = Date.parse(daysAgo(LABEL_LOAD_DAYS))
       setData({
         timeZone: establishment?.timezone || DEFAULT_TIMEZONE,
         products,
         recipes,
         staff,
-        labels: allLabels.filter((l) => Date.parse(l.time) >= sinceMs),
+        labels: allLabels.filter((l) => Date.parse(l.time) >= sinceMs || Date.parse(l.payload.dlc_at) >= sinceMs),
         openingLabels: allLabels.filter((l) => l.payload.kind === 'opened'),
         receptions: buildReceptions(records),
         thaws: buildThawBatches(records),

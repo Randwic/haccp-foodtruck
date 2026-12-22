@@ -24,6 +24,7 @@ import {
   fromLocalInputs,
   internalLot,
   originalDlcProblem,
+  productForName,
   receivedForOpening,
   recentLots,
   recipeAllergens,
@@ -184,6 +185,26 @@ describe('registre : étiquettes, pertes, échéances, lots', () => {
       ['CH02', r2.id],
       ['CH01', r1.id],
     ])
+  })
+})
+
+describe('fiche du catalogue reconnue d’après un libellé libre', () => {
+  const p = (name: string, over: Partial<Product> = {}): Product => ({ ...PAIN, id: `id-${name}`, name, ...over })
+  const catalog = [p('Miel'), p('Moutarde de Dijon'), p('Pain'), p('Pain burger'), p('Poivron rouge'), p('Poivron vert')]
+  it('nom identique d’abord, puis le plus précis', () => {
+    expect(productForName(catalog, 'pain burger')?.name).toBe('Pain burger')
+    expect(productForName(catalog, 'Pain burger brioché x6')?.name).toBe('Pain burger')
+    expect(productForName(catalog, 'Miel 1 kg')?.name).toBe('Miel')
+  })
+  it('un simple ingrédient du nom ne suffit pas : pas de fiche (donc pas de mauvais allergènes)', () => {
+    expect(productForName(catalog, 'Moutarde au miel')).toBeNull()
+    expect(productForName(catalog, 'Vinaigrette miel')).toBeNull()
+  })
+  it('plusieurs fiches possibles : aucune n’est choisie à la place de l’équipier', () => {
+    expect(productForName(catalog, 'Poivron')).toBeNull()
+  })
+  it('fiche désactivée ignorée', () => {
+    expect(productForName([p('Miel', { active: false })], 'Miel')).toBeNull()
   })
 })
 

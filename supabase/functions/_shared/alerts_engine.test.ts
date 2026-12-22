@@ -280,6 +280,20 @@ describe('capteurs — muet, pile, hors seuil au-delà de la tolérance', () => 
   })
 })
 
+describe('saisies marquées « test »', () => {
+  it('un relevé de test hors seuil n’ouvre pas d’alerte et résout celle déjà ouverte', () => {
+    const now = new Date('2026-11-14T12:00:00.000Z')
+    const o = check(FRIGO, '2026-11-14T09:00:00.000Z', 12, false)
+    const mark = rec('correction', { reason: 'essai', test: true, replacement: o.payload }, '2026-11-14T09:05:00.000Z', o.id)
+    const before = evaluateAlerts(input(now, { records: [o] }))
+    expect(kinds(before.open, 'corrective_action_missing')).toHaveLength(1)
+    const old = openAlert({ kind: 'corrective_action_missing', related_record_id: o.id })
+    const res = evaluateAlerts(input(now, { records: [o, mark], openAlerts: [old] }))
+    expect(kinds(res.open, 'corrective_action_missing')).toEqual([])
+    expect(res.resolve).toEqual([old.id])
+  })
+})
+
 describe('outils', () => {
   it('corrections successives rattachées à l’original (même dans le désordre)', () => {
     const o = check(FRIGO, '2026-11-14T09:00:00.000Z', 5, false)

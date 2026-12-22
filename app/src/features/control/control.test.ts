@@ -79,6 +79,26 @@ describe('synthèse du registre', () => {
     expect([...times].sort().reverse()).toEqual(times)
   })
 
+  it('étiquette : DLC ou DDM selon la date de l’emballage', async () => {
+    const base = { kind: 'opened', made_at: '2026-11-15T09:00:00.000Z', dlc_at: '2027-09-08T21:59:00.000Z', allergens: [], storage: 'ambient', copies: 1 }
+    const at = '2026-11-15T09:00:00.000Z'
+    const core = createFakeCore({
+      enrolled: true,
+      unlockedStaffId: 'staff-gerant',
+      autoSyncDelayMs: null,
+      initialRecords: [
+        { id: '55555555-0000-4000-8000-000000000001', type: 'label_printed', author_id: 'staff-gerant', device_time: at, payload: { ...base, name: 'Arôme', date_kind: 'ddm' } },
+        { id: '55555555-0000-4000-8000-000000000002', type: 'label_printed', author_id: 'staff-gerant', device_time: at, payload: { ...base, name: 'Crème' } },
+      ],
+    })
+    const data = await loadControlData(core, null, periodRange('30d', NOW, TZ))
+    const report = buildControlReport({ records: data.records, pendingIds: data.pendingIds, ...periodRange('30d', NOW, TZ), refs: data.refs })
+    const detail = (name: string) => report.modules.find((m) => m.module === 'labels')!.rows.find((r) => r.subject.startsWith(name))!.detail
+    expect(detail('Arôme')).toContain('DDM 08/09/2027')
+    expect(detail('Arôme')).not.toContain('DLC')
+    expect(detail('Crème')).toContain('DLC 08/09/2027')
+  })
+
   it('limite la période à la date de la saisie d’origine (une correction postérieure est appliquée)', async () => {
     const core = demoCore()
     const data = await loadControlData(core, null, periodRange('7d', NOW, TZ))

@@ -24,7 +24,7 @@ export function SyncIndicator({ timeZone, persistentStorage = null }: { timeZone
   const [open, setOpen] = useState(false)
   const [syncing, setSyncing] = useState(false)
 
-  if (!status) return <div className="h-12 w-48 animate-pulse rounded-full bg-sunken" aria-hidden="true" />
+  if (!status) return <div className="h-12 w-48 animate-pulse max-sm:h-11 max-sm:w-11 rounded-full bg-sunken" aria-hidden="true" />
   const view = describeSync(status, now.getTime())
   const Icon = ICONS[view.level]
 
@@ -55,10 +55,12 @@ export function SyncIndicator({ timeZone, persistentStorage = null }: { timeZone
         onClick={() => setOpen(true)}
         data-sync-level={view.level}
         aria-label={`Synchronisation : ${view.label}. Toucher pour le détail.`}
-        className={`inline-flex min-h-12 items-center gap-2 rounded-full border px-4 text-[15px] font-semibold transition-transform active:scale-[0.98] ${STYLES[view.level]}`}
+        className={`inline-flex min-h-12 items-center gap-2 rounded-full border px-4 text-[15px] font-semibold transition-transform active:scale-[0.98] max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:gap-1.5 max-sm:px-2.5 ${STYLES[view.level]}`}
       >
         <Icon size={20} />
-        <span>{view.label}</span>
+        <span className="max-sm:hidden">{view.label}</span>
+        {/* Téléphone : icône seule quand tout va bien ; le détail complet s'ouvre au toucher. */}
+        {view.level !== 'ok' && <span className="sm:hidden">{view.short}</span>}
       </button>
       <Modal
         open={open}

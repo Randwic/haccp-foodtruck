@@ -235,7 +235,16 @@ export function buildLabels(records: readonly HaccpRecord[], wastes: readonly Wa
     .sort((a, b) => b.time.localeCompare(a.time))
 }
 
-export const LABEL_RECORD_TYPES = ['label_printed', 'waste', 'correction', 'reception', 'thawing'] as const
+/** Étiquettes d'origine déclarées « épuisées » (type label_used). Une saisie marquée « test » ne compte pas. */
+export function usedLabelIds(records: readonly HaccpRecord[]): Set<string> {
+  const asUsed = (p: unknown) => {
+    const id = (p as { label_id?: unknown } | null)?.label_id
+    return typeof id === 'string' ? { label_id: id } : null
+  }
+  return new Set(buildEntries(records, ['label_used'], asUsed).map((e) => e.payload.label_id))
+}
+
+export const LABEL_RECORD_TYPES = ['label_printed', 'label_used', 'waste', 'correction', 'reception', 'thawing'] as const
 /** Achats relus plus loin (produits d'épicerie à longue DLC, ouverts des semaines après la livraison). */
 export const LABEL_RECEPTION_DAYS = 120
 

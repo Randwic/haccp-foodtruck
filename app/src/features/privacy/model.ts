@@ -152,6 +152,7 @@ export const RECORD_LABELS: Record<RecordType, string> = {
   week_review: 'Semaine relue',
   reception: 'Achat / réception',
   label_printed: 'Étiquette imprimée',
+  label_used: 'Produit épuisé',
   waste: 'Produit jeté',
   cleaning_done: 'Nettoyage',
   checklist_done: 'Checklist',

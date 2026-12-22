@@ -26,7 +26,7 @@ import type { ThawBatch } from '../processes/entries.ts'
 import { formatIsoDate } from '../processes/timing.ts'
 import { dayLabel, whenLabel } from '../temperatures/format.ts'
 import { localDayKey, plural, startOfLocalDay } from '../temperatures/schedule.ts'
-import { useLabelHeightMm, markConsumed } from './labelSettings.ts'
+import { useLabelHeightMm } from './labelSettings.ts'
 import { CopiesStepper, DateKindChoice, DlcFields, draftFor, LabelEditor, MANUFACTURER_DLC_ORIGIN, PrintButtons, useLabelPdf, type LabelDraft } from './LabelEditor.tsx'
 import { LabelPaper, LabelPrintSheet } from './LabelPreview.tsx'
 import {
@@ -71,8 +71,9 @@ const KIND_HINT: Record<LabelKind, string> = {
 }
 
 export function LabelsScreen({ onBack, onOpenAllergens }: { onBack: () => void; onOpenAllergens: () => void }) {
-  const [consumedVersion, setConsumedVersion] = useState(0)
-  const { data, error, reload, now, due } = useLabelStatus(30_000, consumedVersion)
+  const toast = useToast()
+  const { save, busy: savingUsed, error: usedError } = useRecordSaver()
+  const { data, error, reload, now, due } = useLabelStatus(30_000)
   const [view, setView] = useState<View>({ name: 'home' })
   const [wasteFor, setWasteFor] = useState<DueItem | null>(null)
 
@@ -155,9 +156,12 @@ export function LabelsScreen({ onBack, onOpenAllergens }: { onBack: () => void; 
         onHistory={() => setView({ name: 'history' })}
         onAllergens={onOpenAllergens}
         onWaste={setWasteFor}
-        onConsumed={(item) => {
-          markConsumed(item.entry.id)
-          setConsumedVersion((v) => v + 1)
+        usedError={usedError}
+        onConsumed={async (item) => {
+          if (savingUsed) return
+          if (!(await save('label_used', { label_id: item.entry.id }))) return
+          toast(`Épuisé : ${item.entry.payload.name}`, 'ok')
+          await reload()
         }}
       />
     )
@@ -218,6 +222,7 @@ function LabelsHome(props: {
   onAllergens: () => void
   onWaste: (i: DueItem) => void
   onConsumed: (i: DueItem) => void
+  usedError: string | null
 }) {
   const { data, now, due } = props
   const tz = data.timeZone
@@ -260,6 +265,7 @@ function LabelsHome(props: {
 
       <section className="mt-8" aria-labelledby="lb-due">
         <SectionLabel id="lb-due">Produits arrivant à échéance</SectionLabel>
+        <ErrorNotice error={props.usedError} />
         {due.length === 0 ? (
           <EmptyCard>Aucune DLC aujourd’hui ni demain.</EmptyCard>
         ) : (

@@ -17,6 +17,7 @@ export type RecordType =
   | 'week_review'
   | 'reception'
   | 'label_printed'
+  | 'label_used'
   | 'waste'
   | 'cleaning_done'
   | 'checklist_done'

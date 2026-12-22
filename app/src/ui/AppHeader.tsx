@@ -2,7 +2,7 @@ import type { StaffMember } from '../../../shared/types.ts'
 import { BrandLogo, BrandStripe } from './brand.tsx'
 import { Button } from './components/index.ts'
 import { useNow } from './hooks/useNow.ts'
-import { formatLongDate, formatTime, initials } from './format.ts'
+import { formatLongDate, formatShortDate, formatTime, initials } from './format.ts'
 import { IconHelp, IconLock } from './icons.tsx'
 import { SyncIndicator } from './SyncIndicator.tsx'
 
@@ -16,17 +16,24 @@ export interface AppHeaderProps {
   persistentStorage: boolean | null
 }
 
+/** Boutons de l'en-tête : carrés de 44 px sur téléphone, pour que tout tienne sur une ligne. */
+const ACTION = 'max-sm:min-h-11 max-sm:w-11 max-sm:min-w-11 max-sm:px-0'
+
 /** En-tête de l'app déverrouillée : établissement, date/heure, équipier, synchro, Aide, Verrouiller. */
 export function AppHeader({ establishmentName, timeZone, staff, onLock, onHelp, persistentStorage }: AppHeaderProps) {
   const now = useNow(15_000)
   return (
     <header className="bg-surface">
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-2.5 px-4 py-3 sm:px-6">
-        <div className="order-1 flex w-[calc(100%-9rem)] min-w-0 items-center gap-3 sm:w-auto sm:flex-1">
-          <BrandLogo size={44} glow title={null} className="shrink-0" />
+      <div className="mx-auto flex w-full max-w-6xl items-center gap-2 px-4 py-2 sm:gap-4 sm:px-6 sm:py-3">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
+          <BrandLogo size={44} glow title={null} className="shrink-0 max-sm:h-9 max-sm:w-9" />
           <div className="min-w-0">
             <div className="truncate text-[17px] leading-tight font-semibold tracking-[-0.01em] text-fg">{establishmentName ?? 'HACCP'}</div>
-            <div className="mt-0.5 flex min-w-0 text-[14px] text-fg-muted">
+            {/* Téléphone : l'heure est déjà dans la barre d'état ; on garde qui est connecté. */}
+            <div className="mt-0.5 truncate text-[13px] text-fg-muted sm:hidden">
+              <span className="font-medium text-fg">{staff.display_name}</span> · {formatShortDate(now, timeZone)}
+            </div>
+            <div className="mt-0.5 hidden min-w-0 text-[14px] text-fg-muted sm:flex">
               <span className="block min-w-0 truncate first-letter:uppercase">{formatLongDate(now, timeZone)}</span>
               <span className="shrink-0 whitespace-pre">
                 {' · '}
@@ -35,21 +42,19 @@ export function AppHeader({ establishmentName, timeZone, staff, onLock, onHelp, 
             </div>
           </div>
         </div>
-        <div className="order-3 sm:order-2">
-          <SyncIndicator timeZone={timeZone} persistentStorage={persistentStorage} />
-        </div>
-        <span className="order-4 ml-auto flex items-center gap-2.5 sm:order-3 sm:ml-0" aria-label={`Connecté : ${staff.display_name}`}>
-          <span className="text-[15px] font-medium text-fg sm:hidden lg:inline">{staff.display_name}</span>
+        <SyncIndicator timeZone={timeZone} persistentStorage={persistentStorage} />
+        <span className="hidden items-center gap-2.5 sm:flex" aria-label={`Connecté : ${staff.display_name}`}>
+          <span className="hidden text-[15px] font-medium text-fg lg:inline">{staff.display_name}</span>
           <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-sunken text-[14px] font-semibold text-fg-muted">
             {initials(staff.display_name)}
           </span>
         </span>
         {onHelp && (
-          <Button variant="secondary" onClick={onHelp} icon={<IconHelp size={20} />} aria-label="Aide" className="order-2 px-4 sm:order-4 lg:px-5">
+          <Button variant="secondary" onClick={onHelp} icon={<IconHelp size={20} />} aria-label="Aide" className={`px-4 lg:px-5 ${ACTION}`}>
             <span className="hidden lg:inline">Aide</span>
           </Button>
         )}
-        <Button variant="secondary" onClick={onLock} icon={<IconLock size={20} />} aria-label="Verrouiller" className="order-2 px-4 sm:order-4 sm:px-5">
+        <Button variant="secondary" onClick={onLock} icon={<IconLock size={20} />} aria-label="Verrouiller" className={`px-4 sm:px-5 ${ACTION}`}>
           <span className="hidden sm:inline">Verrouiller</span>
         </Button>
       </div>

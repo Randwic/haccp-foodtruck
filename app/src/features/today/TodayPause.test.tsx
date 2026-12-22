@@ -1,5 +1,5 @@
 // « Pas encore ouvert » : l'écran Aujourd'hui met alertes et rappels en pause jusqu'à la date d'ouverture.
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { demoAlerts } from '../alerts/demoData.ts'
 import { createFakeCore } from '../../ui/fakeCore.ts'
@@ -32,5 +32,17 @@ describe('écran Aujourd’hui avant l’ouverture', () => {
     expect(await screen.findByRole('heading', { name: '3 alertes à voir' })).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByText(/Pas encore ouvert/)).toBeNull())
     expect(screen.queryByText(/Rappels en pause/)).toBeNull()
+  })
+
+  it('« À faire maintenant » : une DLC dépassée est reprise en haut, avant les registres', async () => {
+    const core = createFakeCore({
+      enrolled: true, unlockedStaffId: 'staff-gerant', autoSyncDelayMs: null, settings: { opening_date: '2027-03-01' },
+      initialRecords: [{ id: '33333333-0000-4000-8000-0000000000aa', type: 'label_printed', author_id: 'staff-gerant', device_time: '2026-11-15T09:00:00.000Z',
+        payload: { kind: 'opened', name: 'Cheddar', made_at: '2026-11-15T09:00:00.000Z', dlc_at: '2026-11-17T09:00:00.000Z', allergens: [], storage: 'fridge', copies: 1 } }],
+    })
+    renderWithCore(core)
+    const todo = await screen.findByRole('region', { name: 'À faire maintenant' })
+    expect(within(todo).getByRole('button', { name: 'À faire, Étiquettes DLC — 1 DLC dépassée' })).toBeInTheDocument()
+    expect(todo.compareDocumentPosition(screen.getByRole('region', { name: 'Registres HACCP' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })

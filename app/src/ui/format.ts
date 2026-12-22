@@ -14,6 +14,11 @@ export function formatLongDate(d: Date, timeZone = DEFAULT_TZ): string {
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
+/** « mer. 23 déc. » (en-tête sur téléphone). */
+export function formatShortDate(d: Date, timeZone = DEFAULT_TZ): string {
+  return new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone }).format(d)
+}
+
 /** « 4 min 32 s », « 45 s », « 1 h 02 min ». */
 export function formatDuration(totalSeconds: number): string {
   const s = Math.max(0, Math.ceil(totalSeconds))

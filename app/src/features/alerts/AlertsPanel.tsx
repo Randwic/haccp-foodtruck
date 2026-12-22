@@ -62,7 +62,7 @@ function NotificationOffer() {
     return (
       <p className="flex items-center gap-2 text-[14px] text-fg-muted">
         <IconBell size={17} className="shrink-0" />
-        Pour être prévenu même app fermée : installez l’app sur l’écran d’accueil de l’iPad (Partager › Sur l’écran d’accueil), puis ouvrez-la depuis l’icône.
+        Pour être prévenu même app fermée : installez l’app sur l’écran d’accueil (Partager › Sur l’écran d’accueil), puis ouvrez-la depuis l’icône.
       </p>
     )
   }
@@ -85,7 +85,7 @@ function NotificationOffer() {
               : r === 'local'
                 ? 'Notifications activées quand l’app est ouverte.'
                 : r === 'denied'
-                  ? 'Notifications refusées. Pour les autoriser : Réglages de l’iPad › Notifications.'
+                  ? 'Notifications refusées. Pour les autoriser : Réglages de l’appareil › Notifications.'
                   : 'Notifications non disponibles sur cet appareil.',
           )
         }}

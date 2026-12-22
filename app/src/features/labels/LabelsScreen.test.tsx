@@ -381,12 +381,18 @@ describe('échéances', () => {
     expect(screen.queryByRole('button', { name: 'Jeté – Vieille sauce' })).not.toBeInTheDocument()
   })
 
-  it('« Épuisé » retire de la liste sans rien écrire au registre', async () => {
+  it('« Épuisé » retire de la liste, sans perte, et l’écrit au registre (gardé après une réinstallation)', async () => {
     const core = setup({ initialRecords: records })
     await openLabels()
     press('Épuisé (utilisé) – Pain burger')
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Jeté – Pain burger' })).not.toBeInTheDocument())
     expect(await core.listRecords({ type: 'waste' })).toHaveLength(0)
+    const used = await core.listRecords({ type: 'label_used' })
+    expect(used).toHaveLength(1)
+    const burger = (await core.listRecords({ type: 'label_printed' })).find((r) => (r.payload as { name?: string }).name === 'Pain burger')!
+    expect(used[0].payload).toEqual({ label_id: burger.id })
+    expect(validatePayload('label_used', used[0].payload).ok).toBe(true)
+    expect(localStorage.getItem('haccp.labels.consumed')).toBeNull()
   })
 })
 

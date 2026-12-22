@@ -601,6 +601,7 @@ const TEST_TYPE_LABELS: Partial<Record<RecordType, string>> = {
   week_review: 'Semaine relue',
   reception: 'Achat / réception',
   label_printed: 'Étiquette',
+  label_used: 'Produit épuisé',
   waste: 'Produit jeté',
   cleaning_done: 'Nettoyage',
   checklist_done: 'Checklist',

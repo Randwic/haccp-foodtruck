@@ -33,6 +33,7 @@ export const RECORD_TYPES = [
   'week_review',
   'reception',
   'label_printed',
+  'label_used',
   'waste',
   'cleaning_done',
   'checklist_done',
@@ -58,6 +59,7 @@ export const SUPPORTED_RECORD_TYPES = [
   'reception',
   'waste',
   'label_printed',
+  'label_used',
   'cleaning_done',
   'checklist_done',
   'oil_check',
@@ -494,6 +496,7 @@ type SchemaType =
   | 'reception'
   | 'waste'
   | 'label_printed'
+  | 'label_used'
   | 'cleaning_done'
   | 'checklist_done'
   | 'oil_check'
@@ -577,6 +580,9 @@ const SCHEMAS: Record<SchemaType, Record<string, FieldSpec>> = {
     lot: { check: str({ max: LIMITS.lotMax, nonEmpty: true }), optional: true },
     source_record_ids: { check: arrayOf(uuidField, { min: 0, max: LIMITS.labelSourceRecordsMax }), optional: true },
     copies: { check: copiesField },
+  },
+  label_used: {
+    label_id: { check: uuidField },
   },
   cleaning_done: {
     task_id: { check: uuidField },

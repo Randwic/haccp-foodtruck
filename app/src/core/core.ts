@@ -875,5 +875,7 @@ export function createCore(options: CoreOptions): Core {
   }
 
   instances.add(core)
+  // À l'ouverture, la page est déjà visible : aucun événement ne vient, et la première synchro attendrait une minute.
+  if (background) void triggerSync('visible')
   return core
 }

@@ -1,6 +1,7 @@
 // Implémentation EN MÉMOIRE de ManagerApi (développement sans Supabase, démo, tests).
 // Si un MockTransport (serveur simulé du core) est fourni, chaque écriture y est répercutée :
 // après core.syncNow(), la base locale de l'appareil voit les changements, comme en vrai.
+import { normalizeServiceDays } from '../../../shared/serviceDays.ts'
 import {
   DEMO_DEVICE,
   DEMO_EQUIPMENT,
@@ -35,6 +36,7 @@ import {
   oilSettingsError,
   thermometerSettingsError,
   openingDateError,
+  serviceDaysError,
 } from './helpers.ts'
 
 /** Compte de démonstration (mode `seeded`). */
@@ -98,6 +100,7 @@ interface MockState {
   thermometer_tolerance_c?: number
   thermometer_check_days?: number
   opening_date?: string | null
+  service_days?: number[] | null
   service_assistant?: boolean
   allergen_board?: { data: unknown; published_at: string } | null
   staff: MockStaff[]
@@ -268,6 +271,7 @@ export function createMockManagerApi(opts: MockManagerOptions = {}): MockManager
       thermometer_tolerance_c: state.thermometer_tolerance_c ?? DEMO_SETTINGS.thermometer_tolerance_c,
       thermometer_check_days: state.thermometer_check_days ?? DEMO_SETTINGS.thermometer_check_days,
       opening_date: state.opening_date ?? null,
+      service_days: normalizeServiceDays(state.service_days),
       service_assistant: state.service_assistant ?? true,
     } satisfies Settings)
   const pushStaff = (s: MockStaff) => {
@@ -399,6 +403,7 @@ export function createMockManagerApi(opts: MockManagerOptions = {}): MockManager
     thermometer_tolerance_c: state.thermometer_tolerance_c ?? DEMO_SETTINGS.thermometer_tolerance_c,
     thermometer_check_days: state.thermometer_check_days ?? DEMO_SETTINGS.thermometer_check_days,
     opening_date: state.opening_date ?? null,
+    service_days: normalizeServiceDays(state.service_days),
     service_assistant: state.service_assistant ?? true,
   })
 
@@ -607,6 +612,11 @@ export function createMockManagerApi(opts: MockManagerOptions = {}): MockManager
         const e = openingDateError(patch.opening_date)
         if (e) throw new ManagerError('validation', e, 400)
         state.opening_date = patch.opening_date
+      }
+      if (patch.service_days !== undefined) {
+        const e = serviceDaysError(patch.service_days)
+        if (e) throw new ManagerError('validation', e, 400)
+        state.service_days = normalizeServiceDays(patch.service_days)
       }
       if (patch.service_assistant !== undefined) state.service_assistant = patch.service_assistant
       pushSettings() // le nom d'établissement passe par withEstablishmentName()

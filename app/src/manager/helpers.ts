@@ -430,6 +430,14 @@ export function documentFileError(file: { type: string; size: number }): string 
   return null
 }
 
+/** Jours de travail : null (tous les jours) ou au moins un jour de 1 à 7. */
+export function serviceDaysError(v: readonly number[] | null | undefined): string | null {
+  if (v === null || v === undefined) return null
+  if (v.length === 0) return 'Cochez au moins un jour de travail.'
+  if (!v.every((d) => Number.isInteger(d) && d >= 1 && d <= 7)) return 'Jours de travail invalides.'
+  return null
+}
+
 /** Date d'ouverture : null (déjà ouvert) ou « AAAA-MM-JJ » réelle entre 2020 et 2100 (contrainte de la base). */
 export function openingDateError(v: string | null | undefined): string | null {
   if (v === null || v === undefined) return null

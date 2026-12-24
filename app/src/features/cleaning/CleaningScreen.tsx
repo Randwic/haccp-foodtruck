@@ -101,7 +101,8 @@ export function CleaningScreen({ onBack, openChecklistId }: CleaningScreenProps)
       </>
     )
   } else {
-    const todo = status.tasks.filter((t) => t.state !== 'done')
+    const todo = status.tasks.filter((t) => t.state !== 'done' && t.state !== 'upcoming')
+    const closed = status.tasks.filter((t) => t.state === 'upcoming')
     const upToDate = status.tasks.filter((t) => t.state === 'done')
     const tz = data.timeZone
     const todayStart = startOfLocalDay(now, tz).getTime()
@@ -131,7 +132,7 @@ export function CleaningScreen({ onBack, openChecklistId }: CleaningScreenProps)
               {todo.length === 0 ? (
                 <EmptyCard>
                   <span className="flex items-center gap-2 text-ok">
-                    <IconOk size={20} /> Tout le plan de nettoyage est à jour.
+                    <IconOk size={20} /> {closed.length > 0 ? 'Jour fermé : aucun nettoyage demandé aujourd’hui.' : 'Tout le plan de nettoyage est à jour.'}
                   </span>
                 </EmptyCard>
               ) : (
@@ -142,6 +143,16 @@ export function CleaningScreen({ onBack, openChecklistId }: CleaningScreenProps)
                 </ul>
               )}
             </section>
+            {closed.length > 0 && (
+              <section aria-labelledby="cl-closed" className="mt-8">
+                <SectionLabel id="cl-closed">Au prochain jour de travail · {closed.length}</SectionLabel>
+                <ul className="space-y-2.5">
+                  {closed.map((s) => (
+                    <TaskRow key={s.task.id} status={s} onOpen={() => setView({ name: 'task', taskId: s.task.id })} />
+                  ))}
+                </ul>
+              </section>
+            )}
             {upToDate.length > 0 && (
               <section aria-labelledby="cl-done" className="mt-8">
                 <SectionLabel id="cl-done">À jour · {upToDate.length}</SectionLabel>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Checklist, CleaningTask } from '../../../../shared/payloads.ts'
+import { normalizeServiceDays } from '../../../../shared/serviceDays.ts'
 import type { StaffMember } from '../../../../shared/types.ts'
 import type { PhotoStatus } from '../../core/api.ts'
 import { useCore } from '../../ui/CoreContext.tsx'
@@ -21,6 +22,8 @@ export interface CleaningData {
   cleanings: CleaningEntry[]
   runs: ChecklistEntry[]
   serviceDays: Set<string>
+  /** Jours travaillés de la semaine, null = tous. */
+  openDays: number[] | null
   photoStatus: Record<string, PhotoStatus>
 }
 
@@ -51,6 +54,7 @@ export function useCleaningData() {
       setData({
         timeZone,
         checkTimes: normalizeCheckTimes(settings?.daily_check_times),
+        openDays: normalizeServiceDays(settings?.service_days),
         tasks,
         checklists,
         staff,
@@ -94,10 +98,10 @@ export interface CleaningStatus {
 export function computeCleaningStatus(data: CleaningData, now: Date): CleaningStatus {
   const lastDone = lastBy(data.cleanings, (c) => c.payload.task_id)
   const lastRun = lastBy(data.runs, (r) => r.payload.checklist_id)
-  const tasks = taskStatuses({ tasks: data.tasks, lastDone, now, timeZone: data.timeZone, serviceDays: data.serviceDays })
+  const tasks = taskStatuses({ tasks: data.tasks, lastDone, now, timeZone: data.timeZone, serviceDays: data.serviceDays, openDays: data.openDays })
   const checklists = data.checklists
     .filter((c) => c.active)
-    .map((checklist) => checklistStatus({ checklist, lastAt: lastRun.get(checklist.id) ?? null, now, timeZone: data.timeZone, checkTimes: data.checkTimes }))
+    .map((checklist) => checklistStatus({ checklist, lastAt: lastRun.get(checklist.id) ?? null, now, timeZone: data.timeZone, checkTimes: data.checkTimes, openDays: data.openDays }))
   const todayStart = startOfLocalDay(now, data.timeZone).getTime()
   const doneToday = data.cleanings.filter((c) => Date.parse(c.time) >= todayStart).length
   return { tasks, checklists, summary: summarizeCleaning(tasks, checklists, doneToday) }

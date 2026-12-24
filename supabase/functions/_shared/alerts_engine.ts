@@ -37,7 +37,7 @@ export const DEFAULT_ENCLOSURE_THRESHOLDS: Partial<Record<EquipmentKind, { min_c
 export interface EngineInput {
   now: Date
   timeZone: string
-  settings: Pick<Settings, 'daily_check_times' | 'missed_slot_carry_over' | 'sensor_silent_minutes'>
+  settings: Pick<Settings, 'daily_check_times' | 'missed_slot_carry_over' | 'sensor_silent_minutes' | 'service_days'>
   equipment: Equipment[]
   thresholds: Threshold[]
   sensors: SensorForAlerts[]
@@ -237,7 +237,7 @@ export function evaluateAlerts(input: EngineInput): EngineResult {
   }
 
   // Relevés manquants (check_overdue)
-  const slot = currentSlot(new Date(nowMs - ALERT_RULES.checkOverdueGraceMinutes * 60_000), input.settings.daily_check_times, tz, input.settings.missed_slot_carry_over ?? true)
+  const slot = currentSlot(new Date(nowMs - ALERT_RULES.checkOverdueGraceMinutes * 60_000), input.settings.daily_check_times, tz, input.settings.missed_slot_carry_over ?? true, input.settings.service_days)
   const checks = all.filter((e) => e.type === 'temperature_check' && typeof e.payload.equipment_id === 'string')
   for (const eq of input.equipment) {
     const base = { kind: 'check_overdue' as const, equipment_id: eq.id, sensor_id: null, related_record_id: null }

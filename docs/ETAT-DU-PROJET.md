@@ -4,6 +4,14 @@
 > Propriétaire : Cédric (food truck « Space Diner », remorque, services jeudi–samedi 18 h 30–21 h, prépa 16 h–18 h 30).
 > Il travaille seul (aide ponctuelle de son épouse). Il va lui-même chercher sa marchandise (Metro). Langue : **français**, utilisateur non développeur : expliquer simplement.
 
+## 0 vicies. Jours de travail (24/12/2026), branche `claude/project-thread-idkyup`
+- Accord de Cédric (« Ok corrige tout ce qui doit être corrigé », carte « Seulement les frigos »).
+- Réglage `settings.service_days` (1 = lundi … 7 = dimanche, NULL = tous les jours), à cocher dans Gestion › Réglages › Mon food truck. Règles dans `shared/serviceDays.ts`, communes à l'app et au moteur d'alertes.
+- **Jour fermé** : un seul relevé attendu (la première heure de `daily_check_times`), ni nettoyage ni checklists (« Jour fermé »). Les jours fermés ne comptent pas comme des oublis ; une échéance hebdomadaire ou mensuelle qui tombe un jour fermé passe au jour de travail suivant. Saisies toujours possibles. Bilan du mois et PMS suivent la même règle.
+- Marché exceptionnel un jour fermé : l'app ne réclame pas le 2e relevé ni le nettoyage ; « Je commence / Je termine mon service » donne la liste complète.
+- **Mise en ligne (ordre)** : migration `20261224000100_jours_de_travail.sql` SEULE (pas le seed), puis `deploy-supabase.sh … functions`, puis fusion, puis `service_days = {4,5,6}` (jeudi à samedi).
+- Plan de nettoyage : les 6 tâches d'exemple en double (501, 502, 505, 507, 508, 510) désactivées sur le serveur le 24/12 ; 14 tâches actives, rien d'effacé.
+
 ## 0 novodecies. Revue complète (24/12/2026), branche `claude/project-thread-idkyup`
 - **Saisie perdue au verrouillage** (reproduit) : après 5 min sans toucher l'écran, l'app revenait à l'accueil et la saisie en cours était perdue. `AppShell` garde maintenant l'écran caché sous le verrou (`held`) pour la même personne ; une autre personne, le bouton Verrouiller et les espaces du gérant (`MANAGER_VIEWS`) repartent de l'accueil, comme avant.
 - **Achat en cours gardé sur l'appareil** (`reception/receptionDraft.ts`, localStorage, 3 jours, une clé par personne, clé à part en démo) : « Reprendre l'achat en cours » si l'iPhone a fermé l'app. Le produit en train d'être tapé n'est gardé qu'une fois validé.

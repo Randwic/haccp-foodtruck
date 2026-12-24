@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { normalizeServiceDays, WEEKDAY_LABELS, WEEKDAYS } from '../../../../shared/serviceDays.ts'
 import { errorText, type ManagerSettings } from '../../manager/api.ts'
 import { oilSettingsError, openingDateError, thermometerSettingsError } from '../../manager/helpers.ts'
 import { useManager } from '../../manager/ManagerContext.tsx'
@@ -54,7 +55,7 @@ function SettingsGroup({ title, hint, children }: { title: string; hint?: string
 }
 
 function snapshotOf(s: ManagerSettings): string {
-  return JSON.stringify([s.establishment_name.trim(), s.auto_lock_minutes, [...s.daily_check_times].sort(), s.missed_slot_carry_over, s.service_assistant ?? true, s.thaw_dlc_days, s.oil_polar_max, s.oil_polar_warn, s.thermometer_tolerance_c, s.thermometer_check_days, s.opening_date ?? null])
+  return JSON.stringify([s.establishment_name.trim(), s.auto_lock_minutes, [...s.daily_check_times].sort(), s.missed_slot_carry_over, s.service_assistant ?? true, s.thaw_dlc_days, s.oil_polar_max, s.oil_polar_warn, s.thermometer_tolerance_c, s.thermometer_check_days, s.opening_date ?? null, normalizeServiceDays(s.service_days)])
 }
 
 export function SettingsSection({ onSignedOut }: { onSignedOut: () => void }) {
@@ -72,6 +73,8 @@ export function SettingsSection({ onSignedOut }: { onSignedOut: () => void }) {
   const [thermoDays, setThermoDays] = useState(30)
   /** Jour d'ouverture « AAAA-MM-JJ », null = déjà ouvert. */
   const [openingDate, setOpeningDate] = useState<string | null>(null)
+  /** Jours de travail cochés (1 = lundi … 7 = dimanche). */
+  const [workDays, setWorkDays] = useState<number[]>([...WEEKDAYS])
   const [timesError, setTimesError] = useState<string>()
   const [loaded, setLoaded] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -81,7 +84,7 @@ export function SettingsSection({ onSignedOut }: { onSignedOut: () => void }) {
   const [confirmSignOut, setConfirmSignOut] = useState(false)
   /** Valeurs enregistrées sur le serveur (pour signaler les modifications pas encore enregistrées). */
   const [saved, setSaved] = useState('')
-  const snapshot = JSON.stringify([name.trim(), minutes, [...times].sort(), carryOver, assistant, dlcDays, oilMax, oilWarn, thermoTol, thermoDays, openingDate])
+  const snapshot = JSON.stringify([name.trim(), minutes, [...times].sort(), carryOver, assistant, dlcDays, oilMax, oilWarn, thermoTol, thermoDays, openingDate, normalizeServiceDays(workDays)])
   const dirty = loaded && saved !== '' && snapshot !== saved
 
   useEffect(() => {
@@ -100,6 +103,7 @@ export function SettingsSection({ onSignedOut }: { onSignedOut: () => void }) {
         setThermoTol(s.thermometer_tolerance_c)
         setThermoDays(s.thermometer_check_days)
         setOpeningDate(s.opening_date ?? null)
+        setWorkDays(normalizeServiceDays(s.service_days) ?? [...WEEKDAYS])
         setSaved(snapshotOf(s))
         setLoaded(true)
       },
@@ -138,6 +142,7 @@ export function SettingsSection({ onSignedOut }: { onSignedOut: () => void }) {
             thermometer_tolerance_c: thermoTol,
             thermometer_check_days: thermoDays,
             opening_date: openingDate,
+            service_days: normalizeServiceDays(workDays),
             service_assistant: assistant,
           }),
         'Réglages enregistrés',
@@ -153,6 +158,7 @@ export function SettingsSection({ onSignedOut }: { onSignedOut: () => void }) {
       setThermoTol(s.thermometer_tolerance_c)
       setThermoDays(s.thermometer_check_days)
       setOpeningDate(s.opening_date ?? null)
+      setWorkDays(normalizeServiceDays(s.service_days) ?? [...WEEKDAYS])
       setSaved(snapshotOf(s))
     } catch (err) {
       setError(errorText(err))
@@ -260,6 +266,34 @@ export function SettingsSection({ onSignedOut }: { onSignedOut: () => void }) {
               />
             </label>
           )}
+        </div>
+        <div>
+          <p id="work-days-label" className="mb-1.5 text-[15px] font-semibold text-fg">
+            Jours de travail
+          </p>
+          <p id="work-days-hint" className="mb-3 text-[15px] text-fg-muted">
+            {workDays.length === WEEKDAYS.length
+              ? 'Tous les jours sont cochés : relevés, nettoyage et checklists sont demandés 7 jours sur 7.'
+              : 'Les jours non cochés, l’application demande un seul relevé des frigos, à la première heure de relevé, sans nettoyage ni checklists.'}
+          </p>
+          <div role="group" aria-labelledby="work-days-label" aria-describedby="work-days-hint" className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+            {WEEKDAYS.map((d) => {
+              const on = workDays.includes(d)
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  aria-pressed={on}
+                  aria-label={WEEKDAY_LABELS[d]}
+                  disabled={on && workDays.length === 1}
+                  onClick={() => setWorkDays((list) => (on ? list.filter((x) => x !== d) : [...list, d].sort((a, b) => a - b)))}
+                  className={`min-h-12 rounded-xl border px-2 text-[16px] font-semibold capitalize shadow-card transition-colors ${on ? 'border-accent bg-accent text-on-accent' : 'border-line-strong bg-elevated text-fg-muted'}`}
+                >
+                  {WEEKDAY_LABELS[d].slice(0, 3)}
+                </button>
+              )
+            })}
+          </div>
         </div>
         </SettingsGroup>
         <SettingsGroup title="Relevés de températures">

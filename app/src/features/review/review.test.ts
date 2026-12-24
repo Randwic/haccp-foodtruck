@@ -39,6 +39,10 @@ describe('bilan du mois', () => {
     expect(r.services.dishes[0]).toEqual({ name: 'Houston', days: 2 })
     expect(r.services.activeDaysWithoutJournal).toEqual(['2027-03-06'])
     expect(r.temperatures).toEqual({ done: 3, expected: 6 }) // 3 jours d'activité × 1 frigo × 2 heures
+    // Samedi 06/03 fermé : un seul relevé attendu ce jour-là, et pas de journal réclamé.
+    const closed = buildMonthlyReview({ month: { year: 2027, month: 3 }, now: new Date('2027-03-10T10:00:00.000Z'), timeZone: 'Europe/Paris', records, report, enclosures: 1, checkTimes: ['18:00', '21:00'], openDays: [4, 5] })
+    expect(closed.temperatures).toEqual({ done: 3, expected: 5 })
+    expect(closed.services.activeDaysWithoutJournal).toEqual([])
     expect(r.issues.nonConform).toBe(1)
     expect(r.issues.missingActions).toBe(1)
     expect(r.waste.total).toBe(1)

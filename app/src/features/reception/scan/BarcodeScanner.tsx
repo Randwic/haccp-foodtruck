@@ -2,6 +2,7 @@
 // si la caméra est refusée ou indisponible. Rien n'est envoyé : tout est décodé sur l'appareil.
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Modal, Notice } from '../../../ui/components/index.ts'
+import { useCore } from '../../../ui/CoreContext.tsx'
 import { IconCamera } from '../../../ui/icons.tsx'
 import type { LabelReading } from '../extensions.ts'
 import { readingFromBarcode } from './gtin.ts'
@@ -13,6 +14,7 @@ export interface BarcodeScannerProps {
 }
 
 export function BarcodeScanner({ onResult }: BarcodeScannerProps) {
+  const core = useCore()
   const video = useRef<HTMLVideoElement>(null)
   const done = useRef(false)
   const [camera, setCamera] = useState<'starting' | 'on' | 'unavailable'>('starting')
@@ -96,6 +98,11 @@ export function BarcodeScanner({ onResult }: BarcodeScannerProps) {
     })()
     return stop
   }, [onResult])
+
+  // Verrouillage automatique : l'écran en cours est gardé sous le verrou, la caméra ne doit pas rester allumée.
+  useEffect(() => core.onSessionChange((s) => {
+    if (!s) onResult(null)
+  }), [core, onResult])
 
   const onPhoto = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]

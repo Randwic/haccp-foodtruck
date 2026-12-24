@@ -45,4 +45,16 @@ describe('écran Aujourd’hui avant l’ouverture', () => {
     expect(within(todo).getByRole('button', { name: 'À faire, Étiquettes DLC — 1 DLC dépassée' })).toBeInTheDocument()
     expect(todo.compareDocumentPosition(screen.getByRole('region', { name: 'Registres HACCP' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
+
+  it('« À faire maintenant » : relevés de température à faire, sauf avant l’ouverture', async () => {
+    setup('2026-11-01')
+    const todo = await screen.findByRole('region', { name: 'À faire maintenant' })
+    expect(await within(todo).findByRole('button', { name: /^À faire, Températures — \d+ relevés? à faire$/ })).toBeInTheDocument()
+  })
+
+  it('pas de relevé de température dans « À faire maintenant » avant l’ouverture', async () => {
+    setup('2027-03-01')
+    await screen.findByRole('button', { name: /^Températures : rappels en pause/ })
+    expect(screen.queryByRole('button', { name: /^À faire, Températures/ })).toBeNull()
+  })
 })

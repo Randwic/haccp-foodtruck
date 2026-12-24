@@ -1,7 +1,7 @@
 // Parcours guidé d'une réception (achats faits par le gérant : cash & carry, grossiste) :
 // 1. Approvisionnement → 2. Produits → 3. Validation. Libellés seulement : le contrat `reception` est inchangé.
 // Sert aussi à la correction (pré-rempli, motif obligatoire ; l'original reste dans le registre).
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { ReceptionItem, ReceptionPayload, Supplier } from '../../../../shared/payloads.ts'
 import type { HaccpRecord } from '../../../../shared/types.ts'
 import type { PhotoStatus } from '../../core/api.ts'
@@ -15,6 +15,7 @@ import { BackButton, ErrorNotice, ReasonField, useRecordSaver } from '../process
 import { ItemEditor, StorageIcon, type DraftItem } from './ItemEditor.tsx'
 import { frenchDate, isOutOfRange, PHOTOS_PER_FIELD, RECEPTION_MAX_PHOTOS, productsByGtin, STORAGE_LABELS, supplierProducts, todayIso, type ReceptionEntry } from './model.ts'
 import { NewSupplierModal } from './NewSupplierModal.tsx'
+import { clearReceptionDraft, isDirty, readReceptionDraft, writeReceptionDraft, type ReceptionDraft as Draft } from './receptionDraft.ts'
 import type { ReceptionData } from './useReceptionData.ts'
 
 type Step = 'delivery' | 'items' | 'review'
@@ -23,16 +24,6 @@ const STEPS: { id: Step; label: string }[] = [
   { id: 'items', label: 'Produits' },
   { id: 'review', label: 'Validation' },
 ]
-
-interface Draft {
-  supplierId: string | null
-  deliveryNote: string
-  vehicleOk: boolean | null
-  packagingOk: boolean | null
-  notePhotos: string[]
-  items: DraftItem[]
-  comment: string
-}
 
 function draftOf(e: ReceptionEntry | undefined): Draft {
   if (!e) return { supplierId: null, deliveryNote: '', vehicleOk: null, packagingOk: null, notePhotos: [], items: [], comment: '' }
@@ -82,8 +73,14 @@ interface Props {
 export function ReceptionForm({ data, now, canAddSupplier, correcting, onSaved, onCancel }: Props) {
   const core = useCore()
   const { save, busy, error } = useRecordSaver()
-  const [draft, setDraft] = useState<Draft>(() => draftOf(correcting))
-  const [step, setStep] = useState<Step>('delivery')
+  // Saisie interrompue (app fermée par l'iPhone) : reprise là où elle en était, sauf si le fournisseur n'existe plus.
+  const [staffId] = useState(() => core.currentStaff()?.id)
+  const [resumed] = useState(() => (correcting ? null : readReceptionDraft(staffId)))
+  const [draft, setDraft] = useState<Draft>(() => {
+    if (!resumed) return draftOf(correcting)
+    return data.suppliers.some((s) => s.id === resumed.supplierId) ? resumed : { ...resumed, supplierId: null }
+  })
+  const [step, setStep] = useState<Step>(() => (resumed?.items.length && data.suppliers.some((s) => s.id === resumed.supplierId) ? 'items' : 'delivery'))
   const [editing, setEditing] = useState<{ index: number | null } | null>(null)
   /** Compteur des saisies enchaînées : chaque nouveau produit repart d'un formulaire vide. */
   const [round, setRound] = useState(0)
@@ -92,6 +89,10 @@ export function ReceptionForm({ data, now, canAddSupplier, correcting, onSaved, 
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [reason, setReason] = useState('')
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }))
+
+  useEffect(() => {
+    if (!correcting) writeReceptionDraft(staffId, draft)
+  }, [correcting, staffId, draft])
 
   const kept = useMemo(() => (correcting ? correcting.photos : []), [correcting])
   const suppliers = useMemo(() => {
@@ -112,7 +113,7 @@ export function ReceptionForm({ data, now, canAddSupplier, correcting, onSaved, 
     for (const p of all) if (!kept.includes(p)) void core.discardPhoto(p).catch(() => false)
   }
   const cancel = () => {
-    const dirty = correcting ? false : draft.supplierId !== null || draft.items.length > 0 || draft.notePhotos.length > 0
+    const dirty = !correcting && isDirty(draft)
     if (dirty) setConfirmCancel(true)
     else {
       discardNewPhotos()
@@ -125,7 +126,9 @@ export function ReceptionForm({ data, now, canAddSupplier, correcting, onSaved, 
     const rec = correcting
       ? await save('correction', { reason: reason.trim(), replacement: payload }, { supersedes_id: correcting.latest.id, ctx: { supersededType: 'reception' } })
       : await save('reception', { ...payload })
-    if (rec) onSaved(rec, payload)
+    if (!rec) return
+    if (!correcting) clearReceptionDraft(staffId)
+    onSaved(rec, payload)
   }
 
   if (editing) {
@@ -431,6 +434,11 @@ export function ReceptionForm({ data, now, canAddSupplier, correcting, onSaved, 
           )
         })}
       </ol>
+      {resumed && (
+        <div className="mb-6">
+          <Notice tone="info">Saisie en cours reprise : elle n’était pas encore enregistrée. « Annuler » pour l’abandonner.</Notice>
+        </div>
+      )}
       {body}
       {addSupplier && (
         <NewSupplierModal
@@ -455,6 +463,7 @@ export function ReceptionForm({ data, now, canAddSupplier, correcting, onSaved, 
               variant="danger"
               onClick={() => {
                 discardNewPhotos()
+                clearReceptionDraft(staffId)
                 onCancel()
               }}
             >

@@ -373,7 +373,10 @@ export function TodayScreen({ onOpenSystemTest, onOpenHelp, onOpenManagement, on
   const running = !!(processes?.cooling.next || processes?.reheating.next)
   // Les checklists ont déjà leur propre ligne : le nettoyage n'est repris que pour ses tâches en retard.
   const m = cleaningStatus?.summary
+  // Relevés hors seuil sans action : déjà signalés par le bandeau rouge. Ici, les relevés à faire.
+  const tempDue = temp?.filter((l) => l.tone === 'warn') ?? []
   const dueModules = [
+    { title: 'Températures', lines: tempDue.length ? tempDue : null, onOpen: onOpenTemperatures },
     { title: 'Étiquettes DLC', lines: labels, onOpen: onOpenLabels },
     { title: 'Nettoyage', lines: m && m.late + m.overdue > 0 ? (cleaning ?? []).filter((l) => !l.text.includes('checklist')) : null, onOpen: onOpenCleaning && (() => onOpenCleaning()) },
     { title: 'Huiles de friture', lines: oil, onOpen: onOpenOil },

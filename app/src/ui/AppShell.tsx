@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useSwipeBack } from './swipeBack.ts'
 import type { Establishment, Settings, StaffMember } from '../../../shared/types.ts'
 import type { DeviceInfo } from '../core/api.ts'
@@ -37,6 +37,8 @@ const SystemTestPanel = lazy(() => import('../features/system-test/SystemTestPan
 export const DEFAULT_AUTO_LOCK_MINUTES = 5
 
 type Boot = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; device: DeviceInfo | null }
+/** Écrans réservés au gérant : refermés à chaque verrouillage. */
+const MANAGER_VIEWS: readonly View[] = ['management', 'documents', 'recall']
 type View = 'today' | 'system_test' | 'management' | 'temperatures' | 'reception' | 'labels' | 'allergens' | 'cleaning' | 'oil' | 'thermometer' | 'waste' | 'documents' | 'recall' | 'help' | 'journal' | 'service_start' | 'service_end' | ProcessView
 
 /** Enchaînement des écrans : première configuration → verrouillage (PIN) → accueil / Gestion. */
@@ -44,10 +46,19 @@ export function AppShell() {
   const core = useCore()
   const [boot, setBoot] = useState<Boot>({ state: 'loading' })
   const [staff, setStaff] = useState<StaffMember | null>(() => core.currentStaff())
+  // Verrouillage automatique au milieu d'une saisie : l'écran reste en place, caché sous le verrou, et la même
+  // personne le retrouve tel quel. Quelqu'un d'autre, ou le bouton Verrouiller : retour à l'accueil.
+  const [held, setHeld] = useState<StaffMember | null>(null)
+  const active = useRef(staff)
+  const lockedByHand = useRef(false)
+  const viewRef = useRef<View>('today')
   const [establishment, setEstablishment] = useState<Establishment | null>(null)
   const [settings, setSettings] = useState<Settings | null>(null)
   const [persistent, setPersistent] = useState<boolean | null>(null)
   const [view, setView] = useState<View>('today')
+  useEffect(() => {
+    viewRef.current = view
+  })
   // Rappel d'une checklist sur l'accueil : ouverture directe de la checklist.
   const [checklistToOpen, setChecklistToOpen] = useState<string | undefined>(undefined)
   // Tableau des allergènes : ouvert depuis l'accueil, les étiquettes ou la gestion (retour au même endroit).
@@ -93,12 +104,25 @@ export function AppShell() {
 
   useEffect(() => {
     setStaff(core.currentStaff())
+    active.current = core.currentStaff()
+    let keep: StaffMember | null = null
+    const goToday = () => {
+      setView('today')
+      setReturnTo('today')
+    }
     return core.onSessionChange((s) => {
-      setStaff(s)
-      if (!s) {
-        setView('today')
-        setReturnTo('today')
+      if (s) {
+        if (keep && keep.id !== s.id) goToday()
+        keep = null
+      } else {
+        // Espaces du gérant (Gestion, Documents) : jamais gardés.
+        keep = lockedByHand.current || MANAGER_VIEWS.includes(viewRef.current) ? null : active.current
+        lockedByHand.current = false
+        if (!keep) goToday()
       }
+      active.current = s
+      setHeld(keep)
+      setStaff(s)
     })
   }, [core])
 
@@ -128,6 +152,10 @@ export function AppShell() {
   }, [core, enrolled])
 
   const lock = useCallback(() => core.lock(), [core])
+  const lockByHand = useCallback(() => {
+    lockedByHand.current = true
+    core.lock()
+  }, [core])
   useAutoLock(settings?.auto_lock_minutes ?? DEFAULT_AUTO_LOCK_MINUTES, lock, enrolled && staff !== null)
 
   // Un peu après l'ouverture, pour ne pas gêner la première synchro.
@@ -139,6 +167,7 @@ export function AppShell() {
   }, [unlocked])
 
   const tz = establishment?.timezone
+  const shown = staff ?? held
 
   let content
   if (boot.state === 'loading') {
@@ -157,13 +186,15 @@ export function AppShell() {
     )
   } else if (!boot.device) {
     content = <SetupFlow onEnrolled={loadDevice} />
-  } else if (!staff) {
+  } else if (!shown) {
     content = <LockScreen establishmentName={establishment?.name} timeZone={tz} />
   } else {
     content = (
       <>
-        <AppHeader establishmentName={establishment?.name} timeZone={tz} staff={staff} onLock={lock} onHelp={() => setView('help')} persistentStorage={persistent} />
-        <DeadlineWatcher />
+        {!staff && <LockScreen establishmentName={establishment?.name} timeZone={tz} />}
+        <div key={shown.id} hidden={!staff} inert={!staff} className={staff ? 'contents' : 'hidden'}>
+        <AppHeader establishmentName={establishment?.name} timeZone={tz} staff={shown} onLock={lockByHand} onHelp={() => setView('help')} persistentStorage={persistent} />
+        {staff && <DeadlineWatcher />}
         {view === 'help' ? (
           <HelpScreen
             onBack={goHome}
@@ -178,7 +209,7 @@ export function AppShell() {
         ) : view === 'cooking' ? (
           <CookingScreen onBack={goHome} />
         ) : view === 'reception' ? (
-          <ReceptionScreen onBack={goHome} canAddSupplier={staff.role === 'manager'} onOpenRecall={staff.role === 'manager' ? () => setView('recall') : undefined} />
+          <ReceptionScreen onBack={goHome} canAddSupplier={shown.role === 'manager'} onOpenRecall={shown.role === 'manager' ? () => setView('recall') : undefined} />
         ) : view === 'thawing' ? (
           <ThawingScreen onBack={goHome} />
         ) : view === 'cleaning' ? (
@@ -205,16 +236,16 @@ export function AppShell() {
           <LabelsScreen onBack={goHome} onOpenAllergens={() => openAllergens('labels')} />
         ) : view === 'allergens' ? (
           <AllergenTableScreen
-            onBack={() => setView(allergensFrom === 'management' && staff.role !== 'manager' ? 'today' : allergensFrom)}
+            onBack={() => setView(allergensFrom === 'management' && shown.role !== 'manager' ? 'today' : allergensFrom)}
             backLabel={allergensFrom === 'labels' ? 'Étiquettes' : allergensFrom === 'management' ? 'Gestion' : 'Accueil'}
-            canPublish={staff.role === 'manager'}
+            canPublish={shown.role === 'manager'}
           />
-        ) : view === 'documents' && staff.role === 'manager' ? (
+        ) : view === 'documents' && shown.role === 'manager' ? (
           <DocumentsScreen onBack={goHome} />
-        ) : view === 'recall' && staff.role === 'manager' ? (
+        ) : view === 'recall' && shown.role === 'manager' ? (
           <DocumentsScreen onBack={goHome} initialTab="recall" />
-        ) : view === 'management' && staff.role === 'manager' ? (
-          <ManagementScreen onBack={goHome} meId={staff.id} onOpenAllergens={() => openAllergens('management')} />
+        ) : view === 'management' && shown.role === 'manager' ? (
+          <ManagementScreen onBack={goHome} meId={shown.id} onOpenAllergens={() => openAllergens('management')} />
         ) : (
           <TodayScreen
             onOpenSystemTest={() => setView('system_test')}
@@ -234,10 +265,11 @@ export function AppShell() {
             onEndService={settings?.service_assistant === false ? undefined : () => setView('service_end')}
             onOpenAllergens={() => openAllergens('today')}
             onOpenProcess={setView}
-            onOpenManagement={staff.role === 'manager' ? () => setView('management') : undefined}
-            onOpenDocuments={staff.role === 'manager' ? () => setView('documents') : undefined}
+            onOpenManagement={shown.role === 'manager' ? () => setView('management') : undefined}
+            onOpenDocuments={shown.role === 'manager' ? () => setView('documents') : undefined}
           />
         )}
+        </div>
       </>
     )
   }

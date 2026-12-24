@@ -219,7 +219,7 @@ function cleaningLines(s: CleaningStatus | null, pause?: OpeningPause | null): S
   if (due > 0) lines.push({ tone: 'accent', icon: <IconDue size={17} className="shrink-0" />, text: plural(due, 'tâche à faire', 'tâches à faire') })
   if (m.checklists.length > 0)
     lines.push({ tone: m.checklists.some((c) => c.state !== 'due') ? 'warn' : 'accent', icon: <IconChecklist size={17} className="shrink-0" />, text: plural(m.checklists.length, 'checklist à faire', 'checklists à faire') })
-  if (!lines.length) lines.push({ tone: 'ok', icon: <IconOk size={17} className="shrink-0" />, text: 'Plan de nettoyage à jour' })
+  if (!lines.length) lines.push({ tone: 'ok', icon: <IconOk size={17} className="shrink-0" />, text: m.closed > 0 ? 'Jour fermé, rien à nettoyer' : 'Plan de nettoyage à jour' })
   return lines
 }
 

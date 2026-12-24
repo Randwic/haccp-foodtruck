@@ -169,6 +169,8 @@ export interface Settings {
   alert_repeat_minutes: number // rappel d'une alerte non prise en compte (défaut 15, 5..1440) — lot 6
   /** Jour d'ouverture « AAAA-MM-JJ » (heure locale) : avant, alertes et rappels en pause. null / absent = déjà ouvert. */
   opening_date?: string | null
+  /** Jours travaillés (1 = lundi … 7 = dimanche) : les autres jours, un seul relevé des frigos, ni nettoyage ni checklists. null / absent = tous les jours. */
+  service_days?: number[] | null
   /** Boutons « Je commence / Je termine mon service » sur l'accueil (défaut true). Absent = activé. */
   service_assistant?: boolean
 }

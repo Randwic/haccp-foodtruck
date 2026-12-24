@@ -256,3 +256,20 @@ describe('alerts-evaluate : date d’ouverture (pas encore ouvert)', () => {
     expect(open().filter((a) => a.kind === 'check_overdue')).toHaveLength(0)
   })
 })
+
+describe('alerts-evaluate : jours de travail (service_days)', () => {
+  it('jour fermé : le 2e relevé du jour n’est pas attendu, le 1er l’est toujours', async () => {
+    // NOW = samedi 14/11 à Paris, relevés à 08:00 et 18:00 ; samedi fermé.
+    clock = new Date('2026-11-14T19:00:00.000Z') // 20:00 à Paris
+    repo.settings = { ...repo.settings!, service_days: [4, 5] }
+    await run()
+    const messages = open().filter((a) => a.kind === 'check_overdue').map((a) => a.message)
+    expect(messages.length).toBeGreaterThan(0)
+    expect(messages.every((m) => m.includes('08:00'))).toBe(true)
+
+    repo.settings = { ...repo.settings!, service_days: null }
+    repo.alerts.length = 0
+    await run()
+    expect(open().filter((a) => a.kind === 'check_overdue').every((a) => a.message.includes('18:00'))).toBe(true)
+  })
+})

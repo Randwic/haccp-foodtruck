@@ -3,6 +3,8 @@
 // peut pas importer app/) : même calcul des créneaux en heure locale de l'établissement, même
 // règle de report `missed_slot_carry_over`. Toute évolution de l'une doit être reportée dans l'autre.
 
+import { checkTimesOfDay, type ServiceDays } from '../../../shared/serviceDays.ts'
+
 const HHMM = /^([01]\d|2[0-3]):([0-5]\d)$/
 
 export interface LocalDate {
@@ -85,9 +87,9 @@ export function localDateOf(date: Date, timeZone: string): LocalDate {
   return { year, month, day }
 }
 
-/** Créneaux d'un jour local, triés. */
-export function slotsOfDay(day: LocalDate, times: readonly string[], timeZone: string): Date[] {
-  return normalizeCheckTimes(times).map((t) => {
+/** Créneaux d'un jour local, triés. Jour fermé (`serviceDays`) : la première heure de relevé seulement. */
+export function slotsOfDay(day: LocalDate, times: readonly string[], timeZone: string, serviceDays?: ServiceDays): Date[] {
+  return checkTimesOfDay(day, normalizeCheckTimes(times), serviceDays).map((t) => {
     const [, h, m] = HHMM.exec(t)!
     return zonedTimeToDate(day, Number(h), Number(m), timeZone)
   })
@@ -97,9 +99,9 @@ export function slotsOfDay(day: LocalDate, times: readonly string[], timeZone: s
  * Créneau le plus récent déjà passé (≤ now), aujourd'hui ou à défaut hier (si `carryOver`).
  * Identique à `currentSlot` de l'app.
  */
-export function currentSlot(now: Date, times: readonly string[], timeZone: string, carryOver = true): Date | null {
+export function currentSlot(now: Date, times: readonly string[], timeZone: string, carryOver = true, serviceDays?: ServiceDays): Date | null {
   const today = localDateOf(now, timeZone)
-  const candidates = [...(carryOver ? slotsOfDay(addDays(today, -1), times, timeZone) : []), ...slotsOfDay(today, times, timeZone)]
+  const candidates = [...(carryOver ? slotsOfDay(addDays(today, -1), times, timeZone, serviceDays) : []), ...slotsOfDay(today, times, timeZone, serviceDays)]
   const past = candidates.filter((s) => s.getTime() <= now.getTime())
   return past.length ? past[past.length - 1] : null
 }

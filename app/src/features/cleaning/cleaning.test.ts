@@ -173,3 +173,46 @@ describe('payloads et corrections', () => {
     expect(diffChecklist(k.versions[0].payload, k.versions[1].payload, { ...DEMO_CHECKLISTS[1] })).toEqual([{ label: 'Gaz coupé', before: 'Non (fuite)', after: 'Oui' }])
   })
 })
+
+describe('jours fermés (service_days = jeudi à samedi)', () => {
+  const OPEN = [4, 5, 6]
+  const on = (t: CleaningTask, lastAt: string | null, day: string, serviceDays?: Set<string>) =>
+    taskStatus({ task: t, lastAt, now: new Date(`${day}T17:00:00Z`), timeZone: TZ, serviceDays, openDays: OPEN })
+
+  // 15/11/2026 = dimanche, 19/11 = jeudi.
+  it('aucune tâche demandée un jour fermé, même en retard ou jamais faite', () => {
+    for (const f of ['daily', 'after_service', 'weekly', 'monthly'] as const) {
+      expect(on(task(f), null, '2026-11-15')).toMatchObject({ state: 'upcoming', label: 'Jour fermé' })
+      expect(on(task(f), '2026-09-01T10:00:00Z', '2026-11-15').state).toBe('upcoming')
+    }
+    expect(on(task('daily'), '2026-11-15T08:00:00Z', '2026-11-15').state).toBe('done')
+  })
+
+  it('les jours fermés ne comptent pas comme des oublis', () => {
+    // Quotidienne faite samedi : à faire jeudi, sans retard ; faite vendredi : un seul jour manqué (samedi).
+    expect(on(task('daily'), '2026-11-14T20:00:00Z', '2026-11-19')).toMatchObject({ state: 'due', lateBy: 0 })
+    expect(on(task('daily'), '2026-11-13T20:00:00Z', '2026-11-19')).toMatchObject({ state: 'late', lateBy: 1 })
+    // Relevé des frigos dimanche et lundi : ce ne sont pas des services.
+    const checks = new Set(['2026-11-14', '2026-11-15', '2026-11-16'])
+    expect(on(task('after_service'), '2026-11-14T20:00:00Z', '2026-11-19', checks)).toMatchObject({ state: 'due', lateBy: 0 })
+  })
+
+  it('échéance hebdomadaire tombant un jour fermé : reportée au jour de travail suivant', () => {
+    // Faite le dimanche 08/11 → due le dimanche 15 (fermé) → jeudi 19.
+    expect(on(task('weekly'), '2026-11-08T10:00:00Z', '2026-11-14')).toMatchObject({ state: 'done', nextDue: '2026-11-19' })
+    expect(on(task('weekly'), '2026-11-08T10:00:00Z', '2026-11-19')).toMatchObject({ state: 'due', lateBy: 0 })
+  })
+
+  it('checklists : aucun rappel un jour fermé, rappel normal le jour de travail', () => {
+    for (const checklist of DEMO_CHECKLISTS.filter((c) => c.kind !== 'other')) {
+      const at = (day: string) => checklistStatus({ checklist, lastAt: null, now: new Date(`${day}T21:00:00Z`), timeZone: TZ, checkTimes: ['16:30', '21:00'], openDays: OPEN })
+      expect(at('2026-11-15')).toMatchObject({ reminder: false, label: 'Jour fermé' })
+      expect(at('2026-11-19').reminder).toBe(true)
+    }
+  })
+
+  it('résumé : rien à faire, tâches comptées à part', () => {
+    const tasks = taskStatuses({ tasks: [task('daily'), task('weekly')], lastDone: new Map(), now: NOW, timeZone: TZ, openDays: OPEN })
+    expect(summarizeCleaning(tasks, [], 0)).toMatchObject({ todo: 0, late: 0, overdue: 0, closed: 2 })
+  })
+})

@@ -1,5 +1,6 @@
 // Implémentation Supabase de ManagerApi : Edge Functions (bootstrap, device-enroll) + supabase-js (REST/RLS).
 // Seule la clé publique « anon » est utilisée ; les droits viennent de la session du gérant (RLS is_manager()).
+import { normalizeServiceDays } from '../../../shared/serviceDays.ts'
 import { publicKeyHeaders } from '../core/supabaseKey.ts'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { DeviceEnrollResponse, Equipment, Threshold } from '../../../shared/types.ts'
@@ -18,6 +19,7 @@ import {
   oilSettingsError,
   thermometerSettingsError,
   openingDateError,
+  serviceDaysError,
 } from './helpers.ts'
 
 export interface SupabaseManagerOptions {
@@ -302,11 +304,12 @@ export function createSupabaseManagerApi(opts: SupabaseManagerOptions): ManagerA
           thermometer_tolerance_c?: number | string | null
           thermometer_check_days?: number | null
           opening_date?: string | null
+          service_days?: number[] | null
           service_assistant?: boolean | null
         }>(
           sb
             .from('settings')
-            .select('auto_lock_minutes, daily_check_times, missed_slot_carry_over, thaw_dlc_days, oil_polar_max, oil_polar_warn, thermometer_tolerance_c, thermometer_check_days, opening_date, service_assistant')
+            .select('auto_lock_minutes, daily_check_times, missed_slot_carry_over, thaw_dlc_days, oil_polar_max, oil_polar_warn, thermometer_tolerance_c, thermometer_check_days, opening_date, service_days, service_assistant')
             .eq('id', 1)
             .single(),
         ),
@@ -325,6 +328,7 @@ export function createSupabaseManagerApi(opts: SupabaseManagerOptions): ManagerA
         thermometer_tolerance_c: s.thermometer_tolerance_c === null || s.thermometer_tolerance_c === undefined ? 1 : Number(s.thermometer_tolerance_c),
         thermometer_check_days: s.thermometer_check_days ?? 30,
         opening_date: s.opening_date ?? null,
+        service_days: normalizeServiceDays(s.service_days),
         service_assistant: s.service_assistant ?? true,
       }
     },
@@ -357,6 +361,11 @@ export function createSupabaseManagerApi(opts: SupabaseManagerOptions): ManagerA
         const e = openingDateError(patch.opening_date)
         if (e) throw new ManagerError('validation', e, 400)
         settingsPatch.opening_date = patch.opening_date
+      }
+      if (patch.service_days !== undefined) {
+        const e = serviceDaysError(patch.service_days)
+        if (e) throw new ManagerError('validation', e, 400)
+        settingsPatch.service_days = normalizeServiceDays(patch.service_days)
       }
       if (patch.service_assistant !== undefined) settingsPatch.service_assistant = patch.service_assistant
       if (Object.keys(settingsPatch).length > 0) {

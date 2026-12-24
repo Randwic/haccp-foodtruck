@@ -89,6 +89,7 @@ export function helpTimeline(o: HelpOptions = {}): HelpPeriod[] {
         { when: '1 fois', what: 'Faire la checklist Contrôle nuisibles', where: 'Nettoyage › Checklists' },
         { when: '1 fois', what: 'Nettoyer les frigos et la desserte', where: 'Nettoyage' },
         { when: 'Samedi soir', what: 'Jeter les sauces maison froides restantes', where: 'Checklist Fermeture' },
+        { when: 'Jours fermés', what: 'Relever une fois la température des frigos et du congélateur, à la première heure de relevé. Rien d’autre n’est demandé si vos jours de travail sont cochés dans Gestion › Réglages', where: 'Températures' },
         { when: 'Lundi', what: 'Relire la semaine (écarts, actions correctives) puis la marquer « relue »', where: 'Documents & PMS › Bilan du mois (gérant)' },
       ],
     },

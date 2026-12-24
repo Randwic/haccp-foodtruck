@@ -65,6 +65,8 @@ export interface ManagerSettings {
   thermometer_check_days: number
   /** Jour d'ouverture « AAAA-MM-JJ » : avant, alertes et rappels en pause. null = déjà ouvert. */
   opening_date?: string | null
+  /** Jours travaillés (1 = lundi … 7 = dimanche), null = tous les jours. */
+  service_days?: number[] | null
   /** Lot 10 : boutons « Je commence / Je termine mon service » sur l'accueil (défaut true). */
   service_assistant?: boolean
 }

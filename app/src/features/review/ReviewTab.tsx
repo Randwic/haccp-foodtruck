@@ -1,5 +1,6 @@
 // Onglet « Bilan du mois » (Documents & contrôle) : le mois en une page et la relecture de chaque semaine.
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { normalizeServiceDays } from '../../../../shared/serviceDays.ts'
 import type { ManagerApi } from '../../manager/api.ts'
 import { errorText } from '../../manager/api.ts'
 import { Badge, Button, Notice, useToast } from '../../ui/components/index.ts'
@@ -21,6 +22,7 @@ export function ReviewTab({ manager, timeZone, onSignIn }: { manager: ManagerApi
   const [month, setMonth] = useState<Month>(() => monthOf(new Date(), timeZone))
   const [data, setData] = useState<ControlData | null>(null)
   const [checkTimes, setCheckTimes] = useState<string[]>([])
+  const [openDays, setOpenDays] = useState<number[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const range = useMemo(() => monthRange(month, timeZone), [month, timeZone])
@@ -34,6 +36,7 @@ export function ReviewTab({ manager, timeZone, onSignIn }: { manager: ManagerApi
       const [d, settings] = await Promise.all([loadControlData(core, manager, { from: range.from, to: new Date(range.to.getTime() + AFTER_MONTH_MS) }), core.getSettings()])
       setData(d)
       setCheckTimes(normalizeCheckTimes(settings?.daily_check_times))
+      setOpenDays(normalizeServiceDays(settings?.service_days))
     } catch (e) {
       setError(errorText(e))
     } finally {
@@ -47,8 +50,8 @@ export function ReviewTab({ manager, timeZone, onSignIn }: { manager: ManagerApi
   const review = useMemo(() => {
     if (!data) return null
     const report = buildControlReport({ records: data.records, pendingIds: data.pendingIds, from: range.from, to: range.to, refs: data.refs })
-    return buildMonthlyReview({ month, now, timeZone, records: data.records, report, enclosures: data.equipment.filter((e) => e.active && isMonitoredEnclosure(e)).length, checkTimes })
-  }, [data, range, month, now, timeZone, checkTimes])
+    return buildMonthlyReview({ month, now, timeZone, records: data.records, report, enclosures: data.equipment.filter((e) => e.active && isMonitoredEnclosure(e)).length, checkTimes, openDays })
+  }, [data, range, month, now, timeZone, checkTimes, openDays])
 
   return (
     <div>

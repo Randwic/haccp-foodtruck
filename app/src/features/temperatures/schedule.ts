@@ -1,6 +1,7 @@
 // Créneaux de relevé des enceintes et statuts (fonctions pures, sans React).
 // Les heures `settings.daily_check_times` sont des heures LOCALES de l'établissement
 // (`establishment.timezone`, ex. Europe/Paris) : les créneaux suivent les changements d'heure.
+import { checkTimesOfDay, type ServiceDays } from '../../../../shared/serviceDays.ts'
 import type { Equipment } from '../../../../shared/types.ts'
 import type { Reading } from './readings.ts'
 
@@ -102,9 +103,9 @@ export function startOfLocalDay(now: Date, timeZone: string, daysBack = 0): Date
   return zonedTimeToDate(addDays(localDateOf(now, timeZone), -daysBack), 0, 0, timeZone)
 }
 
-/** Créneaux d'un jour local, triés. */
-export function slotsOfDay(day: LocalDate, times: readonly string[], timeZone: string): Date[] {
-  return normalizeCheckTimes(times).map((t) => {
+/** Créneaux d'un jour local, triés. Jour fermé (`serviceDays`) : la première heure de relevé seulement. */
+export function slotsOfDay(day: LocalDate, times: readonly string[], timeZone: string, serviceDays?: ServiceDays): Date[] {
+  return checkTimesOfDay(day, normalizeCheckTimes(times), serviceDays).map((t) => {
     const [, h, m] = HHMM.exec(t)!
     return zonedTimeToDate(day, Number(h), Number(m), timeZone)
   })
@@ -115,17 +116,17 @@ export function slotsOfDay(day: LocalDate, times: readonly string[], timeZone: s
  * `carryOver` false (réglage `missed_slot_carry_over`) : le créneau de la veille n'est pas reporté,
  * rien n'est « à faire » avant le premier créneau du jour.
  */
-export function currentSlot(now: Date, times: readonly string[], timeZone: string, carryOver = true): Date | null {
+export function currentSlot(now: Date, times: readonly string[], timeZone: string, carryOver = true, serviceDays?: ServiceDays): Date | null {
   const today = localDateOf(now, timeZone)
-  const candidates = [...(carryOver ? slotsOfDay(addDays(today, -1), times, timeZone) : []), ...slotsOfDay(today, times, timeZone)]
+  const candidates = [...(carryOver ? slotsOfDay(addDays(today, -1), times, timeZone, serviceDays) : []), ...slotsOfDay(today, times, timeZone, serviceDays)]
   const past = candidates.filter((s) => s.getTime() <= now.getTime())
   return past.length ? past[past.length - 1] : null
 }
 
 /** Prochain créneau (> now), aujourd'hui ou demain. */
-export function nextSlot(now: Date, times: readonly string[], timeZone: string): Date | null {
+export function nextSlot(now: Date, times: readonly string[], timeZone: string, serviceDays?: ServiceDays): Date | null {
   const today = localDateOf(now, timeZone)
-  const candidates = [...slotsOfDay(today, times, timeZone), ...slotsOfDay(addDays(today, 1), times, timeZone)]
+  const candidates = [...slotsOfDay(today, times, timeZone, serviceDays), ...slotsOfDay(addDays(today, 1), times, timeZone, serviceDays)]
   return candidates.find((s) => s.getTime() > now.getTime()) ?? null
 }
 
@@ -162,8 +163,10 @@ export function enclosureStatuses(input: {
   timeZone: string
   /** Réglage `missed_slot_carry_over` (défaut true). */
   carryOver?: boolean
+  /** Réglage `service_days` (défaut : tous les jours). */
+  serviceDays?: ServiceDays
 }): EnclosureStatus[] {
-  const slot = currentSlot(input.now, input.checkTimes, input.timeZone, input.carryOver ?? true)
+  const slot = currentSlot(input.now, input.checkTimes, input.timeZone, input.carryOver ?? true, input.serviceDays)
   return input.equipment.filter(isMonitoredEnclosure).map((equipment) => {
     const mine = input.readings.filter((r) => r.equipmentId === equipment.id).sort((a, b) => b.time.localeCompare(a.time))
     const last = mine[0] ?? null

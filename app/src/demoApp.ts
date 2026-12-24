@@ -66,7 +66,11 @@ function createDemoCore(): FakeCore {
     recipes: DEMO_MENU_RECIPES,
     alerts: params.get('alertes') === 'demo' ? demoAlerts(now) : undefined,
     // ?ouverture=2027-03-01 : « Pas encore ouvert » (alertes et rappels en pause jusqu'à cette date).
-    settings: params.get('ouverture') ? { opening_date: params.get('ouverture') } : undefined,
+    // ?jours=4,5,6 : jours de travail (jeudi à samedi), les autres jours sont fermés.
+    settings: {
+      ...(params.get('ouverture') ? { opening_date: params.get('ouverture') } : {}),
+      ...(params.get('jours') ? { service_days: params.get('jours')!.split(',').map(Number) } : {}),
+    },
   })
 }
 const TRIAL_DB_PREFIX = 'haccp-essai-'

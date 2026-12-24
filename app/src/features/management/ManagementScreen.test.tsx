@@ -236,6 +236,21 @@ describe('Gestion – réglages', () => {
     await expect(manager.saveSettings({ opening_date: '2027-02-30' })).rejects.toThrow(/invalide/)
   })
 
+  it('jours de travail : tous cochés par défaut, jours fermés enregistrés, dernier jour non décochable', async () => {
+    const manager = await openManagement()
+    await section('Réglages')
+    const day = (name: string) => screen.getByRole('button', { name })
+    expect(await screen.findByRole('button', { name: 'lundi' })).toHaveAttribute('aria-pressed', 'true')
+    for (const d of ['lundi', 'mardi', 'mercredi', 'dimanche']) fireEvent.click(day(d))
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les réglages' }))
+    await waitFor(async () => expect(await manager.getSettings()).toMatchObject({ service_days: [4, 5, 6] }))
+    fireEvent.click(day('jeudi'))
+    fireEvent.click(day('vendredi'))
+    expect(day('samedi')).toBeDisabled()
+    await expect(manager.saveSettings({ service_days: [] })).rejects.toThrow(/au moins un jour/)
+    expect(await manager.saveSettings({ service_days: [1, 2, 3, 4, 5, 6, 7] })).toMatchObject({ service_days: null })
+  })
+
   it('report du créneau oublié (interrupteur) et DLC après décongélation (0 à 30 jours)', async () => {
     const manager = await openManagement()
     await section('Réglages')

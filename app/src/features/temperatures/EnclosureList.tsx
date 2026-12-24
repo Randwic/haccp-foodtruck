@@ -5,7 +5,8 @@ import { IconChevronRight, IconDue, IconError, IconFridge, IconHistory, IconOk, 
 import { describeThreshold, formatTemperature } from '../../ui/temperature.ts'
 import { whenLabel } from './format.ts'
 import type { Reading } from './readings.ts'
-import { nextSlot, plural, type EnclosureStatus } from './schedule.ts'
+import { isServiceDay } from '../../../../shared/serviceDays.ts'
+import { localDateOf, nextSlot, plural, type EnclosureStatus } from './schedule.ts'
 import { enclosureThreshold, type TemperatureData } from './useTemperatureData.ts'
 
 export function EnclosureIcon({ kind, size = 22 }: { kind: Equipment['kind']; size?: number }) {
@@ -40,7 +41,8 @@ interface Props {
 export function EnclosureList({ data, statuses, now, onSelect, onHistory, onCorrectiveAction }: Props) {
   const tz = data.timeZone
   const slot = statuses[0]?.slot ?? null
-  const next = nextSlot(now, data.checkTimes, tz)
+  const next = nextSlot(now, data.checkTimes, tz, data.serviceDays)
+  const closedToday = !isServiceDay(localDateOf(now, tz), data.serviceDays)
   const missing = statuses.flatMap((s) => s.missingActions.map((r) => ({ reading: r, equipment: s.equipment })))
   const due = statuses.filter((s) => s.state === 'due').length
 
@@ -52,7 +54,7 @@ export function EnclosureList({ data, statuses, now, onSelect, onHistory, onCorr
           <p className="mt-1 text-[16px] text-fg-muted">
             {data.checkTimes.length === 0
               ? 'Aucune heure de relevé définie (Gestion › Réglages).'
-              : `Relevés à ${data.checkTimes.join(', ')}${slot ? ` · créneau en cours : ${formatTime(slot, tz)}` : ''}${next ? ` · prochain : ${formatTime(next, tz)}` : ''}`}
+              : `${closedToday ? `Jour fermé : un seul relevé, à ${data.checkTimes[0]}` : `Relevés à ${data.checkTimes.join(', ')}`}${slot ? ` · créneau en cours : ${formatTime(slot, tz)}` : ''}${next ? ` · prochain : ${formatTime(next, tz)}` : ''}`}
           </p>
         </div>
         <Button variant="secondary" onClick={onHistory} icon={<IconHistory size={20} />}>

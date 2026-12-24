@@ -3,6 +3,7 @@
 // checklists, fournisseurs, huiles, équipe, documents). Fonctions pures, testées dans pms.test.ts.
 // Trame : règlement (CE) 852/2004, GBPH restauration, arrêté du 21/12/2009 ; adaptée à un food truck.
 import { ALLERGEN_LABELS, type Allergen, type Checklist, type CleaningTask, type DocumentRef, type Product, type Recipe, type Supplier } from '../../../../shared/payloads.ts'
+import { normalizeServiceDays, serviceDaysLabel } from '../../../../shared/serviceDays.ts'
 import type { Equipment, Settings, Threshold } from '../../../../shared/types.ts'
 import { kindLabel } from '../../manager/helpers.ts'
 import { describeThreshold, formatTemperature } from '../../ui/temperature.ts'
@@ -238,6 +239,8 @@ export function buildPmsDocument(a: PmsAnswers, app: PmsAppData, opts: { version
   const bread = products.find((p) => /^pain\b/i.test(p.name))
   const preparations = app.recipes.filter((r) => r.active && r.kind === 'preparation').sort((x, y) => x.name.localeCompare(y.name, 'fr'))
   const checkTimes = app.settings?.daily_check_times ?? []
+  const openDays = normalizeServiceDays(app.settings?.service_days)
+  const closedRule = openDays && checkTimes.length > 1 ? ` Jours travaillés : ${serviceDaysLabel(openDays)}. Les autres jours, un relevé à ${[...checkTimes].sort()[0]}.` : ''
   const oilMax = app.settings?.oil_polar_max ?? 25
   const oilWarn = app.settings?.oil_polar_warn ?? 22
   const thermoTol = app.settings?.thermometer_tolerance_c ?? 1
@@ -312,7 +315,7 @@ export function buildPmsDocument(a: PmsAnswers, app: PmsAppData, opts: { version
   B({ kind: 'h2', text: '2.3 Stockage et maîtrise des températures' })
   B({
     kind: 'p',
-    text: `Relevé de la température de chaque enceinte froide ${checkTimes.length ? `à ${checkTimes.join(' et à ')}` : 'à chaque service'}, enregistré dans le registre « Températures ». Hors seuil : action corrective obligatoire (réglage, transfert ou destruction des produits).`,
+    text: `Relevé de la température de chaque enceinte froide ${checkTimes.length ? `à ${checkTimes.join(' et à ')}` : 'à chaque service'}, enregistré dans le registre « Températures ».${closedRule} Hors seuil : action corrective obligatoire (réglage, transfert ou destruction des produits).`,
   })
   B({
     kind: 'table',

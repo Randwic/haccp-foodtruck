@@ -104,6 +104,7 @@ export async function runAlertsEvaluation(deps: AlertsRunDeps): Promise<AlertsRu
       daily_check_times: settings.daily_check_times,
       missed_slot_carry_over: settings.missed_slot_carry_over ?? true,
       sensor_silent_minutes: settings.sensor_silent_minutes ?? 60,
+      service_days: settings.service_days ?? null,
     },
     equipment,
     thresholds,

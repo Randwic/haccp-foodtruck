@@ -4,6 +4,7 @@ import { useCore } from '../../ui/CoreContext.tsx'
 import { useNow } from '../../ui/hooks/useNow.ts'
 import type { TemperatureThreshold } from '../../ui/temperature.ts'
 import { buildReadings, READING_RECORD_TYPES, type Reading } from './readings.ts'
+import { normalizeServiceDays } from '../../../../shared/serviceDays.ts'
 import { DEFAULT_TIMEZONE, enclosureStatuses, isMonitoredEnclosure, normalizeCheckTimes, summarize, type EnclosureStatus, type TemperatureSummary } from './schedule.ts'
 
 /** Historique chargé : aujourd'hui + 7 jours (avec une marge pour les fuseaux). */
@@ -35,6 +36,8 @@ export interface TemperatureData {
   enclosures: Equipment[]
   thresholds: Threshold[]
   checkTimes: string[]
+  /** Jours travaillés, null = tous les jours. */
+  serviceDays: number[] | null
   /** Réglage `missed_slot_carry_over` : créneau oublié la veille reporté (défaut true). */
   carryOver: boolean
   timeZone: string
@@ -63,6 +66,7 @@ export function useTemperatureData() {
         enclosures: equipment.filter(isMonitoredEnclosure),
         thresholds,
         checkTimes: normalizeCheckTimes(settings?.daily_check_times),
+        serviceDays: normalizeServiceDays(settings?.service_days),
         carryOver: settings?.missed_slot_carry_over ?? true,
         timeZone: establishment?.timezone || DEFAULT_TIMEZONE,
         readings: buildReadings(lists.flat()),
@@ -96,7 +100,7 @@ export function useTemperatureStatus(): {
   const { data, error, reload } = useTemperatureData()
   const now = useNow(30_000)
   const statuses = useMemo(
-    () => (data ? enclosureStatuses({ equipment: data.enclosures, readings: data.readings, now, checkTimes: data.checkTimes, timeZone: data.timeZone, carryOver: data.carryOver }) : []),
+    () => (data ? enclosureStatuses({ equipment: data.enclosures, readings: data.readings, now, checkTimes: data.checkTimes, timeZone: data.timeZone, carryOver: data.carryOver, serviceDays: data.serviceDays }) : []),
     [data, now],
   )
   const summary = useMemo(() => (data ? summarize(statuses) : null), [data, statuses])

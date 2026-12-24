@@ -2,6 +2,7 @@
 // écarts et actions correctives, produits jetés, nettoyage) et la relecture de chaque semaine par le gérant.
 // Fonctions pures, testées dans review.test.ts.
 import type { WeekReviewPayload } from '../../../../shared/payloads.ts'
+import { isServiceDay, type ServiceDays } from '../../../../shared/serviceDays.ts'
 import type { HaccpRecord } from '../../../../shared/types.ts'
 import { withoutTestMarked } from '../../../../shared/testMarks.ts'
 import { buildEntries, type Entry } from '../processes/entries.ts'
@@ -100,6 +101,8 @@ export function buildMonthlyReview(input: {
   /** Frigos / congélateurs suivis et heures de relevé : estimation des relevés attendus. */
   enclosures: number
   checkTimes: readonly string[]
+  /** Jours travaillés (réglage `service_days`) : un jour fermé sans journal n'attend qu'un relevé. */
+  openDays?: ServiceDays
 }): MonthlyReview {
   const { month, timeZone: tz } = input
   const { from, to, firstDay, lastDay } = monthRange(month, tz)
@@ -122,12 +125,16 @@ export function buildMonthlyReview(input: {
     if (r.type === 'system_test' || r.type === 'week_review' || r.type === 'service_day' || r.type === 'correction' || r.type === 'alert_ack') continue
     if (inMonth(r.device_time)) activity.add(localDayKey(r.device_time, tz))
   }
-  const activeDaysWithoutJournal = [...activity].filter((d) => !byDay.has(d)).sort()
+  const isOpen = (d: string) => {
+    const [year, m, day] = d.split('-').map(Number)
+    return isServiceDay({ year, month: m, day }, input.openDays)
+  }
+  const activeDaysWithoutJournal = [...activity].filter((d) => !byDay.has(d) && isOpen(d)).sort()
 
   // Relevés de température : faits / attendus (jours de service × enceintes × heures de relevé).
   const tempDone = records.filter((r) => r.type === 'temperature_check' && inMonth(r.device_time)).length
   const serviceDays = new Set([...byDay.keys(), ...activity])
-  const expected = input.enclosures > 0 && input.checkTimes.length > 0 ? serviceDays.size * input.enclosures * input.checkTimes.length : null
+  const expected = input.enclosures > 0 && input.checkTimes.length > 0 ? [...serviceDays].reduce((n, d) => n + (byDay.has(d) || isOpen(d) ? input.checkTimes.length : 1), 0) * input.enclosures : null
 
   // Écarts (rapport du mode Contrôle).
   const t = input.report.totals

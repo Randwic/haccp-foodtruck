@@ -11,6 +11,7 @@ import { BackButton, EmptyCard, PageTitle, SectionLabel } from '../processes/com
 import { whenLabel } from '../temperatures/format.ts'
 import { plural, startOfLocalDay } from '../temperatures/schedule.ts'
 import { isOutOfRange, storageThreshold, supplierNameOf, type ReceptionEntry } from './model.ts'
+import { readReceptionDraft } from './receptionDraft.ts'
 import { ReceptionForm } from './ReceptionForm.tsx'
 import { ReceptionHistory, type HistoryFilter } from './ReceptionHistory.tsx'
 import { useReceptionStatus } from './useReceptionData.ts'
@@ -128,6 +129,7 @@ export function ReceptionScreen({ onBack, canAddSupplier, onOpenRecall }: { onBa
       const weekStart = startOfLocalDay(now, tz, 6).getTime()
       const refusals = data.receptions.filter((e) => Date.parse(e.time) >= weekStart && e.refused.length > 0)
       const history = () => setView({ name: 'history', filter: { tab: 'receptions', supplierId: null } })
+      const started = readReceptionDraft(core.currentStaff()?.id)
       body = (
         <>
           <BackButton label="Accueil" onClick={onBack} />
@@ -182,8 +184,12 @@ export function ReceptionScreen({ onBack, canAddSupplier, onOpenRecall }: { onBa
 
           <div className="grid gap-3 sm:gap-4 md:grid-cols-2">
             <ActionCard
-              title="Nouvel approvisionnement"
-              description="Fournisseur ou magasin, transport, produits, lots, DLC, températures, photos"
+              title={started ? 'Reprendre l’achat en cours' : 'Nouvel approvisionnement'}
+              description={
+                started
+                  ? `${plural(started.items.length, 'produit saisi', 'produits saisis')}, pas encore enregistré${started.items.length > 1 ? 's' : ''}`
+                  : 'Fournisseur ou magasin, transport, produits, lots, DLC, températures, photos'
+              }
               icon={<IconTruck size={26} />}
               primary
               onClick={() => setView({ name: 'new' })}

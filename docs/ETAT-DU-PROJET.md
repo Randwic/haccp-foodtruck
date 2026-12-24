@@ -4,6 +4,14 @@
 > Propriétaire : Cédric (food truck « Space Diner », remorque, services jeudi–samedi 18 h 30–21 h, prépa 16 h–18 h 30).
 > Il travaille seul (aide ponctuelle de son épouse). Il va lui-même chercher sa marchandise (Metro). Langue : **français**, utilisateur non développeur : expliquer simplement.
 
+## 0 novodecies. Revue complète (24/12/2026), branche `claude/project-thread-idkyup`
+- **Saisie perdue au verrouillage** (reproduit) : après 5 min sans toucher l'écran, l'app revenait à l'accueil et la saisie en cours était perdue. `AppShell` garde maintenant l'écran caché sous le verrou (`held`) pour la même personne ; une autre personne, le bouton Verrouiller et les espaces du gérant (`MANAGER_VIEWS`) repartent de l'accueil, comme avant.
+- **Achat en cours gardé sur l'appareil** (`reception/receptionDraft.ts`, localStorage, 3 jours, une clé par personne, clé à part en démo) : « Reprendre l'achat en cours » si l'iPhone a fermé l'app. Le produit en train d'être tapé n'est gardé qu'une fois validé.
+- « À faire maintenant » reprend les relevés de température à faire (il n'y avait que la tuile).
+- « Test d'enregistrement » : types de saisies en français. Version affichée en bas de l'Aide (PR n°20 reprise).
+- **Constats à traiter avant mars 2027, accord de Cédric demandé** : (1) pas de jours d'ouverture : relevés, nettoyages quotidiens et checklists attendus 7 j/7 ; simulé avec ses réglages, 3 enceintes non relevées = 288 notifications par jour de fermeture tant que « Vu » n'est pas touché ; (2) plan de nettoyage réel en double (tâches du seed du 15/11 + tâches Space Diner du 17/11).
+- App seulement : ni migration ni fonction Supabase.
+
 ## 0 octodecies. Entrée du code plus rapide (23/12/2026), branche `claude/project-thread-r8he8g`
 - Cédric : « la réaction quand je tape mon code est super longue ». Mesuré dans Chromium (iPhone simulé, processeur ralenti 6×) : ~20 ms par chiffre, ~40 ms de calcul du code, ~0,2 s jusqu'à l'accueil. Pas mesuré sur son iPhone. Le calcul n'est donc pas en cause ici ; après le 6e chiffre, l'app attendait la touche ✓ sans rien dire.
 - `PinPad` : `autoSubmit` (écran de verrouillage) valide seul au 6e chiffre (les codes gérant ont toujours 6 chiffres ; codes de 4 ou 5 chiffres : ✓) ; au doigt, chiffre pris dès l'appui (pointerdown), validation au lever du doigt pour ne pas toucher l'accueil.

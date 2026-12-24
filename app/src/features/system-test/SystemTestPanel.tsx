@@ -3,16 +3,12 @@ import type { HaccpRecord, StaffMember } from '../../../../shared/types.ts'
 import { Badge, Button, useToast } from '../../ui/components/index.ts'
 import { useCore } from '../../ui/CoreContext.tsx'
 import { formatDateTime } from '../../ui/format.ts'
+import { RECORD_LABELS } from '../privacy/model.ts'
 import { IconCheck, IconChevronLeft, IconError, IconSyncPending } from '../../ui/icons.tsx'
 
 const LIMIT = 20
 
-const TYPE_LABELS: Partial<Record<HaccpRecord['type'], string>> = {
-  system_test: 'Test système',
-  temperature_check: 'Relevé de température',
-  corrective_action: 'Action corrective',
-  correction: 'Correction',
-}
+const TYPE_LABELS: Record<HaccpRecord['type'], string> = { ...RECORD_LABELS, system_test: 'Test système' }
 
 /** Tuile active du lot 1 : crée un enregistrement `system_test` et liste les derniers enregistrements. */
 export function SystemTestPanel({ onBack, timeZone }: { onBack: () => void; timeZone?: string }) {

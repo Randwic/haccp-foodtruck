@@ -11,6 +11,7 @@
 - Marché exceptionnel un jour fermé : l'app ne réclame pas le 2e relevé ni le nettoyage ; « Je commence / Je termine mon service » donne la liste complète.
 - **Mise en ligne (ordre)** : migration `20261224000100_jours_de_travail.sql` SEULE (pas le seed), puis `deploy-supabase.sh … functions`, puis fusion, puis `service_days = {4,5,6}` (jeudi à samedi).
 - Plan de nettoyage : les 6 tâches d'exemple en double (501, 502, 505, 507, 508, 510) désactivées sur le serveur le 24/12 ; 14 tâches actives, rien d'effacé.
+- **Durées après ouverture** : liste validée par Cédric (« Ok », 24/12), 13 produits écrits sur le serveur et dans `space_diner_v43.sql` (24 h à 3 jours) ; les autres restent « selon l'étiquette ».
 
 ## 0 novodecies. Revue complète (24/12/2026), branche `claude/project-thread-idkyup`
 - **Saisie perdue au verrouillage** (reproduit) : après 5 min sans toucher l'écran, l'app revenait à l'accueil et la saisie en cours était perdue. `AppShell` garde maintenant l'écran caché sous le verrou (`held`) pour la même personne ; une autre personne, le bouton Verrouiller et les espaces du gérant (`MANAGER_VIEWS`) repartent de l'accueil, comme avant.

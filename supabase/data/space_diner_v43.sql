@@ -73,6 +73,7 @@ on conflict on constraint thresholds_unique do update
 -- ---------------------------------------------------------------------------
 -- 3. Produits achetés
 --    shelf_life_opened_hours null = « selon l'étiquette du fabricant » (DLC saisie à la main).
+--    Durées des produits frais, de la compote, du maïs et du bacon : liste validée par Cédric le 24/12/2026.
 --    shelf_life_thawed_hours null partout (aucune décongélation, cuisson directe), sauf le pain brioché.
 --    storage : conservation du produit entamé (« frigo après ouverture » → fridge).
 -- ---------------------------------------------------------------------------
@@ -87,23 +88,23 @@ create temp table sd_product (id uuid primary key, name text not null unique) on
 with v (id, name, allergens, may_contain, storage, opened_h, cook_c) as (values
   -- Viandes fraîches déjà cuites (Metro), frigo 0 à 3 °C, une seule remise en température.
   ('5d000000-0000-4000-8000-000000000401'::uuid, 'Porc BBQ cuit', '{}'::text[],
-     '{celeri,moutarde,sulfites}'::text[], 'fridge', null::int, 63::numeric),            -- traces : sauce BBQ, à vérifier sur la fiche technique
+     '{celeri,moutarde,sulfites}'::text[], 'fridge', 48, 63::numeric),            -- traces : sauce BBQ, à vérifier sur la fiche technique
   ('5d000000-0000-4000-8000-000000000402', 'Émincé de poulet cuit', '{}',
-     '{soja,celeri,moutarde,sulfites}', 'fridge', null, 74),                              -- traces : assaisonnement, à vérifier sur la fiche technique
+     '{soja,celeri,moutarde,sulfites}', 'fridge', 48, 74),                              -- traces : assaisonnement, à vérifier sur la fiche technique
   ('5d000000-0000-4000-8000-000000000403', 'Nuggets de poulet surgelés', '{gluten}',
      '{oeufs,lait}', 'freezer', null, 74),                                                -- panure : gluten ; traces à vérifier sur la fiche technique
-  ('00000000-0000-4000-8000-000000000405', 'Frites fraîches précuites', '{}', '{}', 'fridge', null, null), -- DLC 21 jours ; après ouverture : étiquette
+  ('00000000-0000-4000-8000-000000000405', 'Frites fraîches précuites', '{}', '{}', 'fridge', 48, null),
   ('5d000000-0000-4000-8000-000000000404', 'Trio poivrons surgelés', '{}', '{}', 'freezer', null, null),
   -- Pain et fromages
   -- Pain du boulanger (pas de DLC fabricant) : gardé 4 jours après l'achat ; le reste peut être congelé,
   -- décongelé à température ambiante et servi dans les 24 h (validé par Cédric le 18/11/2026).
   ('00000000-0000-4000-8000-000000000401', 'Pain brioché', '{gluten,oeufs,lait}', '{}', 'ambient', 96, null), -- 24 h après décongélation : voir plus bas
-  ('00000000-0000-4000-8000-000000000402', 'Cheddar en tranche', '{lait}', '{}', 'fridge', null, null),
-  ('5d000000-0000-4000-8000-000000000405', 'Emmental en tranche', '{lait}', '{}', 'fridge', null, null),
-  ('5d000000-0000-4000-8000-000000000406', 'Chèvre en rondelles', '{lait}', '{}', 'fridge', null, null),
+  ('00000000-0000-4000-8000-000000000402', 'Cheddar en tranche', '{lait}', '{}', 'fridge', 72, null),
+  ('5d000000-0000-4000-8000-000000000405', 'Emmental en tranche', '{lait}', '{}', 'fridge', 72, null),
+  ('5d000000-0000-4000-8000-000000000406', 'Chèvre en rondelles', '{lait}', '{}', 'fridge', 72, null),
   ('5d000000-0000-4000-8000-000000000407', 'Mascarpone', '{lait}', '{}', 'fridge', 72, null),            -- 3 jours maximum après ouverture
-  ('5d000000-0000-4000-8000-000000000408', 'Crème liquide entière', '{lait}', '{}', 'fridge', null, null), -- « souvent 2 à 3 jours » : étiquette
-  ('5d000000-0000-4000-8000-000000000409', 'Crème fraîche épaisse', '{lait}', '{}', 'fridge', null, null),
+  ('5d000000-0000-4000-8000-000000000408', 'Crème liquide entière', '{lait}', '{}', 'fridge', 48, null),
+  ('5d000000-0000-4000-8000-000000000409', 'Crème fraîche épaisse', '{lait}', '{}', 'fridge', 72, null),
   -- Sauces et condiments achetés
   ('5d000000-0000-4000-8000-000000000410', 'Mayo Real Colona', '{oeufs,moutarde}', '{}', 'fridge', null, null), -- mayonnaise pasteurisée
   ('5d000000-0000-4000-8000-000000000411', 'Ketchup tomato Colona', '{}', '{celeri,moutarde}', 'fridge', null, null), -- épices : à vérifier sur la fiche technique
@@ -113,12 +114,12 @@ with v (id, name, allergens, may_contain, storage, opened_h, cook_c) as (values
   ('5d000000-0000-4000-8000-000000000414', 'Pickles d''oignons rouges', '{}', '{sulfites}', 'fridge', null, null),    -- à vérifier sur la fiche technique
   ('5d000000-0000-4000-8000-000000000415', 'Oignons frits', '{gluten}', '{}', 'ambient', null, null),                 -- enrobage farine de blé : à vérifier
   ('5d000000-0000-4000-8000-000000000416', 'Chutney d''oignons (pot 550 g)', '{}', '{moutarde,sulfites}', 'fridge', null, null), -- ambiant avant ouverture ; à vérifier (livre : « sulfites, moutarde »)
-  ('00000000-0000-4000-8000-000000000406', 'Bacon croustillant (Sol y Tapas Crispy)', '{}', '{}', 'ambient', null, null), -- au sec ou au frigo selon l'étiquette ; à vérifier
-  ('5d000000-0000-4000-8000-000000000417', 'Sauce cheddar (achetée)', '{lait}', '{gluten,sulfites}', 'fridge', null, null), -- tenue au chaud ≥ 63 °C au service ; à vérifier sur la fiche technique
-  ('5d000000-0000-4000-8000-000000000418', 'Maïs en conserve', '{}', '{}', 'ambient', null, null),
+  ('00000000-0000-4000-8000-000000000406', 'Bacon croustillant (Sol y Tapas Crispy)', '{}', '{}', 'ambient', 72, null), -- au sec ou au frigo selon l'étiquette ; à vérifier
+  ('5d000000-0000-4000-8000-000000000417', 'Sauce cheddar (achetée)', '{lait}', '{gluten,sulfites}', 'fridge', 72, null), -- tenue au chaud ≥ 63 °C au service ; à vérifier sur la fiche technique
+  ('5d000000-0000-4000-8000-000000000418', 'Maïs en conserve', '{}', '{}', 'ambient', 72, null),
   ('5d000000-0000-4000-8000-000000000419', 'Tomates séchées à l''huile', '{}', '{sulfites}', 'fridge', null, null), -- ambiant avant ouverture ; « souvent 7 jours » : étiquette ; à vérifier
   -- Desserts
-  ('5d000000-0000-4000-8000-000000000420', 'Pommes cuites en cubes (Metro)', '{}', '{}', 'fridge', null, null),
+  ('5d000000-0000-4000-8000-000000000420', 'Pommes cuites en cubes (Metro)', '{}', '{}', 'fridge', 72, null),
   ('5d000000-0000-4000-8000-000000000421', 'Caramel beurre salé', '{lait}', '{}', 'ambient', null, null),
   ('5d000000-0000-4000-8000-000000000422', 'Coulis chocolat-noisette Sinigalia', '{fruits_a_coque,lait}', '{soja}', 'ambient', null, null), -- soja « selon marque »
   ('5d000000-0000-4000-8000-000000000423', 'Coulis de fruits rouges Sinigalia', '{}', '{}', 'fridge', null, null), -- « souvent frigo après ouverture »
@@ -133,7 +134,7 @@ with v (id, name, allergens, may_contain, storage, opened_h, cook_c) as (values
   ('5d000000-0000-4000-8000-000000000432', 'Meringues', '{oeufs}', '{}', 'ambient', null, null),
   ('5d000000-0000-4000-8000-000000000447', 'Sucre glace', '{}', '{}', 'ambient', null, null),
   ('5d000000-0000-4000-8000-000000000433', 'Miel', '{}', '{}', 'ambient', null, null),
-  ('5d000000-0000-4000-8000-000000000434', 'Compote gourde', '{}', '{}', 'ambient', null, null),
+  ('5d000000-0000-4000-8000-000000000434', 'Compote gourde', '{}', '{}', 'ambient', 24, null),
   -- Herbes, épices, assaisonnements
   ('5d000000-0000-4000-8000-000000000435', 'Persil frais', '{}', '{}', 'fridge', 72, null), -- ciselé : 3 jours maximum
   ('5d000000-0000-4000-8000-000000000436', 'Paprika fumé', '{}', '{}', 'ambient', null, null),
